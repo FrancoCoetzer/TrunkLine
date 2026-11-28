@@ -3,6 +3,7 @@ package svn
 import (
 	"context"
 	"encoding/xml"
+	"fmt"
 	"os"
 	"path/filepath"
 	"strings"
@@ -40,6 +41,18 @@ func (c *Client) ensureFolder(ctx context.Context, o Opts, dir string) error {
 // BASE): also for a file deleted from disk.
 func (c *Client) Cat(ctx context.Context, o Opts, path string) ([]byte, error) {
 	return c.run(ctx, o, nil, "cat", "-r", "BASE", "--", path)
+}
+
+// CatURL is a file in the repository: u (with its path escaped, as in
+// URLs) at revision rev, or the latest for 0.
+func (c *Client) CatURL(ctx context.Context, o Opts, u string, rev int) ([]byte, error) {
+	target := u
+	if rev > 0 {
+		target = fmt.Sprintf("%s@%d", u, rev)
+	} else if strings.Contains(u[strings.LastIndex(u, "/")+1:], "@") {
+		target = u + "@" // an @ in the name would be read as a peg revision
+	}
+	return c.run(ctx, o, nil, "cat", "--", target)
 }
 
 // --- Changing the repository directly -------------------------------------------------

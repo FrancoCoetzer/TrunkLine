@@ -119,6 +119,13 @@ rebuild after editing `frontend/dist`.
   new menu folder needs a line there. Preferences calls `IntegrateMenus`.
   The UI tests run the app with a scratch `XDG_DATA_HOME` for this.
 
+- **Image diffs** (`js/images.js`, `app_images.go`): pictures reach the page
+  from the AssetServer's Handler (`/tl-image?...`), never as base64 through
+  the bridge. It serves only from working copies in the list (and paths
+  inside them) or a repository URL at a revision, and sends a CSP so an SVG's
+  scripts can't run. `.diff div` styles text lines, so the image view resets
+  it (`.diff .imgdiff div`).
+
 - **Updates** (`internal/update`): releases come from GitHub (`update.Repo`).
   An update is only installed after its SHA-256 matches the release's
   `SHA256SUMS`; keep that check. The asset names in `AssetName` (per install

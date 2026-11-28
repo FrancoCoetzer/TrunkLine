@@ -9,6 +9,8 @@ const MAX_DIFF_LINES = 20000;
 
 function renderDiff(target, text) {
   target._diffText = text; // to draw it again when switching side by side on or off
+  target._imgToken = null; // a picture still loading for this area doesn't replace it
+  forgetImages(target); // js/images.js (loaded later; this runs after load)
   target.replaceChildren();
   if (!text || !text.trim()) {
     target.append(el("div", { class: "placeholder" }, "No text changes to show."));
@@ -115,6 +117,13 @@ async function showDiff(ch) {
   $("mergeFileBtn").hidden = ch.item !== "conflicted" || ch.isDir;
   $("moveFileBtn").hidden = ["missing", "deleted", "ignored", "obstructed"].includes(ch.item) || ch.path === ".";
   const path = state.view.path;
+  // A changed picture shows as pictures (js/images.js): its BASE and the file on disk.
+  if (!ch.isDir && isImageFile(ch.path) && ["modified", "added", "unversioned", "deleted", "missing", "replaced"].includes(ch.item)) {
+    const before = ["added", "unversioned"].includes(ch.item) ? null : wcImageURL(path, ch.path, "base");
+    const after = ["deleted", "missing"].includes(ch.item) ? null : wcImageURL(path, ch.path, "work");
+    return renderImageDiff($("diff"), before, after, /\.svg$/i.test(ch.path) ? () => call("Diff", path, ch.path) : null);
+  }
+  $("diff")._imgToken = null;
   $("diff").replaceChildren(el("div", { class: "placeholder" }, "Loading…"));
   try {
     const d = await call("Diff", path, ch.path);

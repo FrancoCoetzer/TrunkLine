@@ -153,6 +153,26 @@
   .diff { font-family: var(--mono); font-size: 12px; line-height: 1.45; padding: 8px 0; white-space: pre; }
   .diff div { padding: 0 12px; min-height: 1.45em; }
   .diff .add { background: var(--green-tint); color: var(--diff-add-ink); }
+  /* Image diffs (js/images.js) */
+  .diff .imgdiff { display: flex; flex-direction: column; gap: 10px; padding: 4px 12px 12px; white-space: normal; }
+  .diff .imgdiff div { padding: 0; min-height: 0; } /* not a diff line (.diff div) */
+  .imgbar { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; }
+  .imgbar .seg { display: inline-flex; gap: 2px; }
+  .imgbar .seg button[aria-pressed="true"] { background: var(--cyan-tint); border-color: var(--cyan); }
+  .imginfo { font-size: 12px; }
+  .checker { background: repeating-conic-gradient(rgb(128 128 128 / .3) 0 25%, transparent 0 50%) 0 0 / 16px 16px; }
+  .imgsbs { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; align-items: start; }
+  .imgfig { margin: 0; display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+  .imgfig figcaption { color: var(--ink-dim); font-size: 12px; }
+  .imgfig .checker { width: fit-content; max-width: 100%; }
+  .imgfig img, .imgcanvas canvas { display: block; max-width: 100%; height: auto; }
+  .imgcanvas { width: fit-content; max-width: 100%; }
+  .imgcol { display: flex; flex-direction: column; gap: 8px; }
+  .imgstack { position: relative; width: 100%; }
+  .imgstack img { position: absolute; left: 0; top: 0; height: auto; }
+  .imgstack .divider { position: absolute; top: 0; bottom: 0; width: 2px; margin-left: -1px; background: var(--accent); }
+  .imgrange { display: flex; gap: 8px; align-items: center; font-size: 12px; color: var(--ink-dim); }
+  .imgrange input { flex: 1; max-width: 360px; }
   .diff .del { background: var(--red-tint); color: var(--diff-del-ink); }
   .diff .hunk { color: var(--cyan); background: var(--cyan-tint); margin-top: 6px; }
   .diff .meta { color: var(--ink-dim); }
@@ -1009,6 +1029,7 @@
 <script src="js/sidebar.js"></script>
 <script src="js/workingcopy.js"></script>
 <script src="js/diffs.js"></script>
+<script src="js/images.js"></script>
 <script src="js/commit.js"></script>
 <script src="js/properties.js"></script>
 <script src="js/compare.js"></script>

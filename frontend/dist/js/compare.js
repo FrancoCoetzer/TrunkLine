@@ -110,8 +110,16 @@ async function showCompareDiff(c) {
     $("compareDiff").replaceChildren(el("div", { class: "placeholder" }, `Folder ${c.item}.`));
     return;
   }
-  $("compareDiff").replaceChildren(el("div", { class: "placeholder" }, "Loading…"));
   at.sel = c.path;
+  // A changed picture shows as pictures (js/images.js), each side at its revision.
+  if (isImageFile(c.path || at.a.url) && ["modified", "added", "deleted", "replaced"].includes(c.item)) {
+    const before = c.item === "added" ? null : repoImageURL(at.a.url, c.path, at.a.rev);
+    const after = c.item === "deleted" ? null : repoImageURL(at.b.url, c.path, at.b.rev);
+    const text = /\.svg$/i.test(c.path || at.a.url) ? () => call("CompareDiff", at.a.url, at.a.rev, at.b.url, at.b.rev, c.path, c.item) : null;
+    return renderImageDiff($("compareDiff"), before, after, text);
+  }
+  $("compareDiff")._imgToken = null;
+  $("compareDiff").replaceChildren(el("div", { class: "placeholder" }, "Loading…"));
   try {
     const d = await call("CompareDiff", at.a.url, at.a.rev, at.b.url, at.b.rev, c.path, c.item);
     if (cmp === at && at.sel === c.path) renderDiff($("compareDiff"), d);

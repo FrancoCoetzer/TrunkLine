@@ -68,6 +68,10 @@ work first, then everything else.
   files and property changes, and also work with `svn patch` and TortoiseSVN.
 - **Side-by-side diffs** (View menu, or the button above a diff): old and new
   next to each other with line numbers, everywhere diffs are shown.
+- **Image diffs**: a changed picture (PNG, JPEG, GIF, WebP, SVG, BMP) shows
+  side by side, with a swipe, as onion skin, or with the changed pixels
+  highlighted, in Changes and Compare. For teams with art, designs and other
+  binary assets.
 - **Branches**: the Branches tab lists trunk, branches and tags with their
   last change, and the header shows which one you're on. Switch between them
   (your local changes come along; a conflict this causes is pointed out),
@@ -251,9 +255,6 @@ What's next, roughly in order:
 - **Right-click in your file manager**: Commit, Update, Log, Blame, Lock and
   more from a TrunkLine menu in Nautilus, Dolphin, Nemo, Caja, Thunar and
   PCManFM-Qt, with svn status on files where the file manager allows it.
-- **Image diffs**: see what changed in a picture: side by side, a swipe,
-  onion skin, or the differences highlighted. For teams with art, designs and
-  other binary assets.
 - **Big repositories**: fast history and search over hundreds of thousands
   of revisions, and quick status in very large working copies.
 - **TortoiseSVN's project settings**: issue-tracker links in History

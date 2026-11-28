@@ -69,6 +69,15 @@ Most days you only need the **Changes** tab and two buttons.
 4. **Tick** what to commit (Space ticks the selected file), type a message
    and press **Commit** or **Ctrl+Enter**.
 
+A changed **picture** (PNG, JPEG, GIF, WebP, SVG, BMP) shows as pictures
+rather than a text diff: **Side by side**, **Swipe** (drag the divider
+between before and after), **Onion skin** (after over before, as
+see-through as you like) or **Difference** (the pixels that changed, in
+magenta, with a count). Each side shows its size in pixels and bytes, and
+the view you pick is kept for the next picture. An SVG also has a **Text
+diff** button. The same works in **Compare**; a revision in **History**
+still shows the text diff for now.
+
 Things TrunkLine does for you so you don't have to think about them:
 
 - New files you tick are added, and files you deleted from disk are deleted

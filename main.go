@@ -50,7 +50,7 @@ func main() {
 		MinWidth:         760,
 		MinHeight:        480,
 		BackgroundColour: app.windowColour(),
-		AssetServer:      &assetserver.Options{Assets: assets},
+		AssetServer:      &assetserver.Options{Assets: assets, Handler: imageServer{app}}, // /tl-image: app_images.go
 		OnStartup:        app.startup,
 		Bind:             []any{app},
 		// A folder dropped on the window opens its working copy (OpenDropped).
