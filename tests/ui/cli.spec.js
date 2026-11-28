@@ -140,3 +140,21 @@ test("a drop never opens as a page", async ({ page }) => {
   });
   expect(prevented).toBe(true);
 });
+
+// Preferences' file manager menus: trunkline integrate for this user. The
+// app runs with a scratch XDG_DATA_HOME (setup.js), so nothing lands in your home.
+test("preferences add and remove the file manager menus", async ({ page }) => {
+  const { dir } = fx();
+  await page.keyboard.press("Control+,");
+  const box = page.locator("#prefsMenus");
+  await expect(box).toBeVisible();
+  await box.getByRole("button", { name: "Add the menus" }).click();
+  const out = page.locator("#menusOut");
+  await expect(out).toBeVisible();
+  const added = await out.textContent();
+  expect(added).toMatch(/wrote|installed for everyone|No file manager/);
+  for (const line of added.split("\n").filter(l => / wrote /.test(l))) expect(line).toContain(dir); // scratch only
+  await box.getByRole("button", { name: "Remove them" }).click();
+  await expect(out).toHaveText(/removed|No TrunkLine menus to remove/);
+  await page.keyboard.press("Escape");
+});

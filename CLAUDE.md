@@ -112,6 +112,12 @@ rebuild after editing `frontend/dist`.
   Thunar), and a user's `integrate` then skips those file managers
   (`forEveryone`) rather than showing the menu twice. A new menu file needs
   a line in the .rpm's `%files` (`packaging/linux/trunkline.spec`).
+  In the Flatpak and snap (`sandboxed()`), integrate writes to the real
+  `~/.local/share` and `~/.config` (snap: `$SNAP_REAL_HOME`), for every file
+  manager (the host's aren't visible), and Thunar's only into an existing
+  `uca.xml`; the snap's `file-manager-menus` plug lists the folders, so a
+  new menu folder needs a line there. Preferences calls `IntegrateMenus`.
+  The UI tests run the app with a scratch `XDG_DATA_HOME` for this.
 
 - **Updates** (`internal/update`): releases come from GitHub (`update.Repo`).
   An update is only installed after its SHA-256 matches the release's

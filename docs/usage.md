@@ -205,12 +205,21 @@ and Release lock, each opening TrunkLine at that task (as the commands
 below do). Outside a working copy, a folder gets **Check out or import…**.
 With the .deb or .rpm the menus are installed for everyone already
 (Thunar's excepted: its menu file is each user's own). Otherwise, or for
-Thunar, set it up once for your user:
+Thunar, set it up once for your user: **Preferences > File manager menus >
+Add the menus**, or from a terminal:
 
 ```sh
 trunkline integrate          # adds the menu to the file managers it finds
 trunkline integrate --remove # takes it out again
 ```
+
+From the Flatpak or snap, use the Preferences button. A sandboxed app can't
+see which file managers you have, so it adds the menu for all of them (the
+unused ones do nothing); Thunar's only if you have custom actions already
+(`~/.config/Thunar/uca.xml`). The snap needs permission for the menu
+folders once: `sudo snap connect trunkline:file-manager-menus`. The status
+emblems need `svn` installed on your system too (the Flatpak and snap bring
+their own, which the file manager can't use).
 
 Supported so far:
 
@@ -253,7 +262,8 @@ TrunkLine's Locks tab, not here.
 emblems in Nautilus, have been tried by hand. Those for Nemo, Caja,
 PCManFM-Qt, PCManFM and elementary Files (and the status in Nemo and Caja)
 come from the same code and are checked by tests, but nobody has tried them
-in those file managers yet. If you use one, please tell us how it went, whether
+in those file managers yet. Nor has anyone tried "Add the menus" from the
+Flatpak or the snap. If you use one, please tell us how it went, whether
 it works or not: [open an issue](https://github.com/FrancoCoetzer/TrunkLine/issues).
 
 Every file manager also has **Open With → TrunkLine** on folders, with no

@@ -110,8 +110,16 @@ var integrations = []integration{
 		note:    pythonNote("Caja", "caja", "python3-caja", "caja-python"),
 	},
 	{
-		name:     "Thunar (XFCE)",
-		present:  installed("thunar"),
+		name: "Thunar (XFCE)",
+		// A sandbox can't read the system uca.xml a new file would start
+		// from: there, only merge into one the user has.
+		present: func() bool {
+			if sandboxed() {
+				_, err := os.Stat(filepath.Join(configHome(), "Thunar", "uca.xml"))
+				return err == nil
+			}
+			return installed("thunar")()
+		},
 		files:    thunarMenu,
 		userOnly: true,
 		note: func(bool) string {
@@ -148,10 +156,28 @@ var integrations = []integration{
 // copies for everyone into a package's usr/share.
 var dataHomeOverride string
 
-// dataHome is $XDG_DATA_HOME, or ~/.local/share.
+// sandboxed tells whether TrunkLine runs as a Flatpak or snap: its XDG_*
+// folders are its own, and it can't see the host's programs or /etc/xdg.
+func sandboxed() bool { return update.Install == "flatpak" || update.Install == "snap" }
+
+// realHome is the user's home folder outside the sandbox (a snap's $HOME is
+// its own; $SNAP_REAL_HOME is the user's).
+func realHome() string {
+	if h := os.Getenv("SNAP_REAL_HOME"); h != "" && update.Install == "snap" {
+		return h
+	}
+	h, _ := os.UserHomeDir()
+	return h
+}
+
+// dataHome is $XDG_DATA_HOME, or ~/.local/share (always that in a sandbox:
+// the file managers read the user's own, not the sandbox's).
 func dataHome() string {
 	if dataHomeOverride != "" {
 		return dataHomeOverride
+	}
+	if sandboxed() {
+		return filepath.Join(realHome(), ".local", "share")
 	}
 	if d := os.Getenv("XDG_DATA_HOME"); filepath.IsAbs(d) {
 		return d
@@ -185,6 +211,9 @@ func pythonExtension(fm, dir string) func([]string) []menuFile {
 // its Python support (dir: the library's folder, e.g. nemo-python) if missing.
 func pythonNote(fm, program, debPackage, dir string) func(bool) string {
 	return func(removed bool) string {
+		if !removed && sandboxed() {
+			return fmt.Sprintf("Restart %s to see it: %s -q (it needs %s, from your distribution).", fm, program, debPackage)
+		}
 		if !removed && !hasPythonSupport(program, dir) {
 			return fmt.Sprintf("The menu needs %s's Python support: sudo apt install %s\n"+
 				"(Fedora: sudo dnf install %s), then: %s -q", fm, debPackage, dir, program)
@@ -260,7 +289,9 @@ func runIntegrate(args []string, out io.Writer) int {
 	code, found := 0, false
 	removed := false
 	for _, in := range integrations {
-		if !remove && !in.present() {
+		// A sandbox can't see which file managers the host has: write them all
+		// (unused ones do nothing), except Thunar's, which present() decides.
+		if !remove && !in.present() && !(sandboxed() && !in.userOnly) {
 			continue
 		}
 		if !remove && forEveryone(in) {
@@ -281,6 +312,9 @@ func runIntegrate(args []string, out io.Writer) int {
 			ok, err := integrateOne(f, remove)
 			if err != nil {
 				fmt.Fprintf(out, "%s: %v\n", in.name, err)
+				if update.Install == "snap" && errors.Is(err, fs.ErrPermission) {
+					fmt.Fprintln(out, "  The snap needs permission for the menu folders, once: sudo snap connect trunkline:file-manager-menus")
+				}
 				failed = true
 			} else if ok {
 				done = append(done, f.path)
@@ -321,6 +355,18 @@ func runIntegrate(args []string, out io.Writer) int {
 		}
 	}
 	return code
+}
+
+// IntegrateMenus is Preferences' "Add the menus" (remove: "Remove them"):
+// trunkline integrate for this user. It returns what was done, as text.
+func (a *App) IntegrateMenus(remove bool) string {
+	var b strings.Builder
+	var args []string
+	if remove {
+		args = []string{"--remove"}
+	}
+	runIntegrate(args, &b)
+	return strings.TrimSpace(b.String())
 }
 
 // forEveryone tells whether the package installed this menu for everyone:
@@ -409,7 +455,7 @@ func mergeOne(f menuFile, old []byte, exists, remove bool) (bool, error) {
 	}
 	next, err := f.merge(old, !remove)
 	if err != nil {
-		return false, fmt.Errorf("%s: %v; leaving it alone", f.path, err)
+		return false, fmt.Errorf("%s: %w; leaving it alone", f.path, err)
 	}
 	if exists && string(next) == string(old) {
 		return !remove, nil // already as it should be
@@ -420,8 +466,11 @@ func mergeOne(f menuFile, old []byte, exists, remove bool) (bool, error) {
 	return true, os.WriteFile(f.path, next, f.mode)
 }
 
-// configHome is $XDG_CONFIG_HOME, or ~/.config.
+// configHome is $XDG_CONFIG_HOME, or ~/.config (always that in a sandbox).
 func configHome() string {
+	if sandboxed() {
+		return filepath.Join(realHome(), ".config")
+	}
 	if d := os.Getenv("XDG_CONFIG_HOME"); filepath.IsAbs(d) {
 		return d
 	}

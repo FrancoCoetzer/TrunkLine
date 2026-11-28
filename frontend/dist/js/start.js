@@ -60,7 +60,19 @@ function openPrefs() {
   applyLook();
   $("prefsAuto").checked = state.startup.updateCheck;
   $("prefsNotify").checked = state.startup.notify;
+  $("prefsMenus").hidden = state.startup.os !== "linux";
+  $("menusOut").hidden = true;
   if (!$("prefsDlg").open) ask($("prefsDlg"));
+}
+
+// File manager menus: trunkline integrate (or --remove) for this user; shows what it did.
+for (const [id, remove] of [["menusAdd", false], ["menusRemove", true]]) {
+  $(id).onclick = async () => {
+    try {
+      $("menusOut").textContent = await call("IntegrateMenus", remove);
+      $("menusOut").hidden = false;
+    } catch (e) { report(e); }
+  };
 }
 
 // ---- Keyboard shortcuts ------------------------------------------------------------------------

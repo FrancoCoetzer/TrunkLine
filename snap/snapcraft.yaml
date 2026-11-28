@@ -8,6 +8,9 @@
 # removable media) and the network; svn saves passwords in the keyring
 # through password-manager-service, which needs connecting once:
 #   sudo snap connect trunkline:password-manager-service
+# Preferences' "Add the menus" (file manager menus) writes to the folders in
+# the file-manager-menus plug, which also needs connecting once:
+#   sudo snap connect trunkline:file-manager-menus
 name: trunkline
 title: TrunkLine
 summary: Desktop client for Subversion (SVN)
@@ -39,6 +42,21 @@ apps:
       - network
       - removable-media
       - password-manager-service
+      - file-manager-menus
+
+plugs:
+  # Hidden folders in your home are off limits to a strict snap, so the menu
+  # folders `trunkline integrate` writes to are named here.
+  file-manager-menus:
+    interface: personal-files
+    write:
+      - $HOME/.local/share/nautilus-python
+      - $HOME/.local/share/nemo-python
+      - $HOME/.local/share/caja-python
+      - $HOME/.local/share/kio/servicemenus
+      - $HOME/.local/share/file-manager/actions
+      - $HOME/.local/share/contractor
+      - $HOME/.config/Thunar/uca.xml
 
 parts:
   trunkline:

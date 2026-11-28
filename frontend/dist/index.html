@@ -840,6 +840,15 @@
     <label style="display:flex;gap:6px;align-items:center;grid-column:1/-1"><input type="checkbox" id="prefsAuto"> Check for new versions automatically</label>
     <label style="display:flex;gap:6px;align-items:center;grid-column:1/-1"><input type="checkbox" id="prefsNotify"> Tell me (a desktop notification) when others commit to the working copy I have open</label>
   </fieldset>
+  <fieldset class="look" id="prefsMenus" hidden>
+    <legend>File manager menus</legend>
+    <p class="muted" style="grid-column:1/-1">A TrunkLine submenu (Commit, Update, Show log, …) in your file managers'
+      right-click menu. The .deb and .rpm install it for everyone, except in Thunar; this adds it for you.</p>
+    <div class="row" style="grid-column:1/-1;display:flex;gap:8px">
+      <button type="button" id="menusAdd">Add the menus</button><button type="button" id="menusRemove">Remove them</button>
+    </div>
+    <pre id="menusOut" hidden style="grid-column:1/-1;white-space:pre-wrap;overflow-wrap:anywhere;font-size:12px;max-height:160px;overflow:auto"></pre>
+  </fieldset>
   <p class="muted">Changes apply straight away.</p>
   <div class="actions"><button value="cancel">Close</button></div>
 </form></dialog>

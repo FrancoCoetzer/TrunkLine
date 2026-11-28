@@ -56,7 +56,9 @@ module.exports = async () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "trunkline-ui-"));
   const wc = fixture(dir);
   const cfg = path.join(dir, "cfg");
-  const env = { ...process.env, XDG_CONFIG_HOME: cfg };
+  // Scratch config and data folders: Preferences' "Add the menus" writes there, not into your home.
+  const data = path.join(dir, "data");
+  const env = { ...process.env, XDG_CONFIG_HOME: cfg, XDG_DATA_HOME: data };
   if (process.env.UI_XVFB) { // under xvfb-run: GTK must use its X display
     delete env.WAYLAND_DISPLAY;
     env.GDK_BACKEND = "x11";
@@ -71,6 +73,6 @@ module.exports = async () => {
     try { process.kill(-app.pid); } catch { /* gone */ }
     throw new Error(e.message + "\n" + log);
   }
-  fs.writeFileSync(state, JSON.stringify({ dir, wc, cfg, bin, assetdir, pid: app.pid, env: { XDG_CONFIG_HOME: cfg, GDK_BACKEND: env.GDK_BACKEND || "" } }));
+  fs.writeFileSync(state, JSON.stringify({ dir, wc, cfg, bin, assetdir, pid: app.pid, env: { XDG_CONFIG_HOME: cfg, XDG_DATA_HOME: data, GDK_BACKEND: env.GDK_BACKEND || "" } }));
   app.unref();
 };
