@@ -203,7 +203,9 @@ On Linux, TrunkLine can add a **TrunkLine** submenu to the file manager's
 right-click menu: Commit, Update, Show log, Diff, Blame, Add, Revert, Lock
 and Release lock, each opening TrunkLine at that task (as the commands
 below do). Outside a working copy, a folder gets **Check out or import…**.
-Set it up once, for your user:
+With the .deb or .rpm the menus are installed for everyone already
+(Thunar's excepted: its menu file is each user's own). Otherwise, or for
+Thunar, set it up once for your user:
 
 ```sh
 trunkline integrate          # adds the menu to the file managers it finds

@@ -62,13 +62,22 @@ var nautilusTemplate string
 // file that has it, never one of the user's own.
 const writtenBy = "Written by `trunkline integrate`"
 
-// integration is one file manager's menu: per-user files.
+// integration is one file manager's menu: per-user files, which packages
+// also install for everyone under /usr/share (integrate --system), except
+// those marked userOnly.
 type integration struct {
-	name    string
-	present func() bool                       // is the file manager installed?
-	files   func(command []string) []menuFile // its menu files, running this command
-	note    func(removed bool) string         // what else to do, if anything
+	name     string
+	present  func() bool                       // is the file manager installed?
+	files    func(command []string) []menuFile // its menu files, running this command
+	note     func(removed bool) string         // what else to do, if anything
+	userOnly bool                              // no copy for everyone (Thunar's file is the user's own)
 }
+
+// systemShare is where the .deb and .rpm put the copies for everyone.
+var systemShare = "/usr/share"
+
+// systemCommand is how those copies start TrunkLine.
+const systemCommand = "/usr/bin/trunkline"
 
 // menuFile is one file a menu needs: ours alone (content), or one shared
 // with the user, where merge adds our part (add) or takes it out (!add) and
@@ -101,9 +110,10 @@ var integrations = []integration{
 		note:    pythonNote("Caja", "caja", "python3-caja", "caja-python"),
 	},
 	{
-		name:    "Thunar (XFCE)",
-		present: installed("thunar"),
-		files:   thunarMenu,
+		name:     "Thunar (XFCE)",
+		present:  installed("thunar"),
+		files:    thunarMenu,
+		userOnly: true,
 		note: func(bool) string {
 			return "Thunar reads it when it starts: thunar -q, then open Thunar again."
 		},
@@ -134,8 +144,15 @@ var integrations = []integration{
 	},
 }
 
+// dataHomeOverride replaces dataHome while integrate --system writes the
+// copies for everyone into a package's usr/share.
+var dataHomeOverride string
+
 // dataHome is $XDG_DATA_HOME, or ~/.local/share.
 func dataHome() string {
+	if dataHomeOverride != "" {
+		return dataHomeOverride
+	}
 	if d := os.Getenv("XDG_DATA_HOME"); filepath.IsAbs(d) {
 		return d
 	}
@@ -217,24 +234,45 @@ func nautilusExtension(fm string, command []string) []byte {
 // menu for each file manager found, says what it did, and returns the exit code.
 func runIntegrate(args []string, out io.Writer) int {
 	remove := false
-	for _, a := range args {
-		switch a {
-		case "--remove":
+	system := ""
+	for i := 0; i < len(args); i++ {
+		switch a := args[i]; {
+		case a == "--remove":
 			remove = true
-		case "-h", "--help":
+		case a == "--system" && i+1 < len(args):
+			i++
+			system = args[i]
+		case a == "-h" || a == "--help":
 			fmt.Fprint(out, "Usage: trunkline integrate [--remove]\n\n"+
 				"Adds a TrunkLine menu to the right-click menu of the file managers\n"+
-				"installed for you (this user only); --remove takes it out again.\n")
+				"installed for you (this user only); --remove takes it out again.\n\n"+
+				"For packagers: trunkline integrate --system DIR writes the menus for\n"+
+				"everyone into DIR, the package's usr/share, running "+systemCommand+".\n")
 			return 0
 		default:
 			fmt.Fprintf(out, "trunkline integrate: unknown option %s\n", a)
 			return 2
 		}
 	}
+	if system != "" {
+		return integrateSystem(system, out)
+	}
 	code, found := 0, false
 	removed := false
 	for _, in := range integrations {
 		if !remove && !in.present() {
+			continue
+		}
+		if !remove && forEveryone(in) {
+			// The package has it: a copy of the user's own would show it twice.
+			found = true
+			msg := fmt.Sprintf("%s: installed for everyone by the TrunkLine package", in.name)
+			for _, f := range in.files(menuCommand()) {
+				if ok, err := integrateOne(f, true); err == nil && ok {
+					msg += "; removed your own copy, " + f.path
+				}
+			}
+			fmt.Fprintln(out, msg)
 			continue
 		}
 		var done []string
@@ -283,6 +321,50 @@ func runIntegrate(args []string, out io.Writer) int {
 		}
 	}
 	return code
+}
+
+// forEveryone tells whether the package installed this menu for everyone:
+// each of its files is in systemShare too, with integrate's mark.
+func forEveryone(in integration) bool {
+	if in.userOnly {
+		return false
+	}
+	files := in.files([]string{systemCommand})
+	for _, f := range files {
+		rel, err := filepath.Rel(dataHome(), f.path)
+		if err != nil {
+			return false
+		}
+		b, err := os.ReadFile(filepath.Join(systemShare, rel))
+		if err != nil || !strings.Contains(string(b), writtenBy) {
+			return false
+		}
+	}
+	return len(files) > 0
+}
+
+// integrateSystem is integrate --system: every menu but the user-only ones,
+// into dir (a package's usr/share), running systemCommand.
+func integrateSystem(dir string, out io.Writer) int {
+	dataHomeOverride = dir
+	defer func() { dataHomeOverride = "" }()
+	for _, in := range integrations {
+		if in.userOnly {
+			continue
+		}
+		for _, f := range in.files([]string{systemCommand}) {
+			if err := os.MkdirAll(filepath.Dir(f.path), 0o755); err != nil {
+				fmt.Fprintln(out, err)
+				return 1
+			}
+			if err := os.WriteFile(f.path, f.content, f.mode); err != nil {
+				fmt.Fprintln(out, err)
+				return 1
+			}
+			fmt.Fprintln(out, f.path)
+		}
+	}
+	return 0
 }
 
 func indent(s string) string { return strings.ReplaceAll(s, "\n", "\n  ") }

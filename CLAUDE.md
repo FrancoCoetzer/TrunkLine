@@ -105,8 +105,13 @@ rebuild after editing `frontend/dist`.
   answer from a cache and run one `svn status --xml` per working copy as a
   `Gio.Subprocess` read asynchronously. **No Python threads** in the
   extension: the file manager holds Python's lock while its own loop runs, so
-  a thread only runs while the file manager happens to call in (it stalled). Integrate only replaces or
-  removes files that carry its `writtenBy` mark.
+  a thread only runs while the file manager happens to call in (it stalled).
+  Integrate only replaces or removes files that carry its `writtenBy` mark.
+  The .deb and .rpm install the menus for everyone: their build runs
+  `trunkline integrate --system <pkgroot>/usr/share` (all but `userOnly`
+  Thunar), and a user's `integrate` then skips those file managers
+  (`forEveryone`) rather than showing the menu twice. A new menu file needs
+  a line in the .rpm's `%files` (`packaging/linux/trunkline.spec`).
 
 - **Updates** (`internal/update`): releases come from GitHub (`update.Repo`).
   An update is only installed after its SHA-256 matches the release's

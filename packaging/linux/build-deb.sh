@@ -21,6 +21,9 @@ install -D -m 0755 "$bin" "$root/usr/bin/trunkline"
 install -D -m 0644 "$here/trunkline.desktop" "$root/usr/share/applications/trunkline.desktop"
 install -D -m 0644 "$here/../trunkline.svg" "$root/usr/share/icons/hicolor/scalable/apps/trunkline.svg"
 install -D -m 0644 "$here/../../LICENSE" "$root/usr/share/doc/trunkline/copyright"
+# The file manager menus, for everyone (Nautilus, Nemo, Caja, Dolphin,
+# PCManFM-Qt, elementary Files; Thunar's stays per user: trunkline integrate).
+"$bin" integrate --system "$root/usr/share" >/dev/null
 
 size=$(du -sk "$root/usr" | cut -f1)
 mkdir -p "$root/DEBIAN"
@@ -31,6 +34,8 @@ Architecture: $arch
 Maintainer: Franco Coetzer <franco.coetzer@gmail.com>
 Installed-Size: $size
 Depends: libgtk-3-0t64 | libgtk-3-0, libwebkit2gtk-4.1-0, subversion
+Recommends: python3-nautilus
+Suggests: nemo-python, python3-caja
 Section: vcs
 Priority: optional
 Homepage: https://github.com/FrancoCoetzer/TrunkLine
