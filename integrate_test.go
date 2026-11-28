@@ -33,16 +33,46 @@ class MenuItem:
 class Menu:
     def __init__(self): self.items = []
     def append_item(self, i): self.items.append(i)
+class Column:
+    def __init__(self, name, attribute, label, description): self.name, self.attribute, self.label = name, attribute, label
 ran = []
+idle = []  # GLib.idle_add's queue: the test runs it, as the main loop would
 class SpawnFlags: SEARCH_PATH = 1
 repo.GObject = types.SimpleNamespace(GObject=GObject)
 for fm in ("Nautilus", "Nemo", "Caja"):
-    api = types.SimpleNamespace(MenuProvider=type("MenuProvider", (), {}), MenuItem=MenuItem, Menu=Menu)
+    api = types.SimpleNamespace(MenuProvider=type("MenuProvider", (), {}), MenuItem=MenuItem, Menu=Menu, Column=Column,
+                                InfoProvider=type("InfoProvider", (), {}), ColumnProvider=type("ColumnProvider", (), {}))
     if fm == "Nemo":
         api.NameAndDescProvider = type("NameAndDescProvider", (), {})
     setattr(repo, fm, api)
     sys.modules["gi.repository." + fm] = api
-repo.GLib = types.SimpleNamespace(spawn_async=lambda argv, flags=0: ran.append(argv), SpawnFlags=SpawnFlags)
+class GLibError(Exception): pass
+repo.GLib = types.SimpleNamespace(spawn_async=lambda argv, flags=0: ran.append(argv), SpawnFlags=SpawnFlags,
+                                  idle_add=lambda fn, *args: idle.append((fn, args)), Error=GLibError,
+                                  timeout_add_seconds=lambda s, fn: 1, source_remove=lambda i: None)
+# Gio.Subprocess: runs the command at once; its result arrives through the
+# idle queue, as the main loop would deliver it.
+import subprocess as _sp
+class Bytes:
+    def __init__(self, b): self.b = b
+    def get_data(self): return self.b
+runs = []  # the status runs started
+class Subprocess:
+    @staticmethod
+    def new(argv, flags):
+        runs.append(argv)
+        p = Subprocess()
+        try:
+            p.r = _sp.run(argv, capture_output=True)
+        except OSError as e:
+            raise GLibError(str(e))
+        return p
+    def communicate_async(self, stdin, cancellable, cb): idle.append((cb, (self, None)))
+    def communicate_finish(self, result): return True, Bytes(self.r.stdout), None
+    def get_successful(self): return self.r.returncode == 0
+    def force_exit(self): pass
+class SubprocessFlags: STDOUT_PIPE = 1; STDERR_SILENCE = 2
+repo.Gio = types.SimpleNamespace(Subprocess=Subprocess, SubprocessFlags=SubprocessFlags)
 gi.repository = repo
 sys.modules.update({"gi": gi, "gi.repository": repo})
 `
@@ -283,5 +313,182 @@ func TestIntegratePaths(t *testing.T) {
 		if !strings.Contains(string(f[0].content), `FILE_MANAGER = "`+fm+`"`) {
 			t.Errorf("%s: not made for %s", name, fm)
 		}
+	}
+}
+
+// What the status part of the extension shows for a real working copy.
+const exerciseStatus = `
+import fakegi, importlib.util, json, os, sys, time
+spec = importlib.util.spec_from_file_location("trunkline_ext", sys.argv[1])
+ext = importlib.util.module_from_spec(spec); spec.loader.exec_module(ext)
+wc, outside = sys.argv[2], sys.argv[3]
+class Loc:
+    def __init__(s, p): s.p = p
+    def get_path(s): return s.p
+class F:
+    def __init__(s, p, d): s.p, s.d, s.emblems, s.attrs, s.invalid = p, d, [], {}, 0
+    def get_location(s): return Loc(s.p)
+    def is_directory(s): return s.d
+    def add_emblem(s, e): s.emblems.append(e)
+    def add_string_attribute(s, k, v): s.attrs[k] = v
+    def invalidate_extension_info(s): s.invalid += 1
+names = json.loads(sys.argv[4])  # name -> is it a folder
+files = {n: F(os.path.normpath(os.path.join(wc, n)), d) for n, d in names.items()}
+st = ext.TrunkLineStatus()
+show = lambda: {n: [f.emblems, f.attrs.get("trunkline_svn")] for n, f in files.items()}
+for f in files.values():
+    st.update_file_info(f)
+first = show()
+deadline = time.time() + 60  # the thread's svn status, then the main loop
+while not fakegi.idle and time.time() < deadline:
+    time.sleep(0.05)
+while fakegi.idle:
+    fn, args = fakegi.idle.pop(0); fn(*args)
+asked_again = sorted(n for n, f in files.items() if f.invalid)
+for f in files.values():
+    f.emblems, f.attrs = [], {}
+    st.update_file_info(f)
+after = show()
+runs_first = len(fakegi.runs)
+o = F(outside, False); st.update_file_info(o)
+cols = [(c.name, c.attribute, c.label) for c in st.get_columns()]
+# A change after that: the file is shown again (as the file manager does when
+# it changes), told the old status at once, and asked again once a new run is back.
+ext.REFRESH = 0
+with open(os.path.join(wc, "clean.txt"), "a") as fh:
+    fh.write("changed\n")
+c = files["clean.txt"]; c.emblems, c.attrs, c.invalid = [], {}, 0
+st.update_file_info(c)
+told_at_once = c.attrs.get("trunkline_svn")
+while fakegi.idle:
+    fn, args = fakegi.idle.pop(0); fn(*args)
+asked_after_change = c.invalid
+c.emblems, c.attrs = [], {}
+st.update_file_info(c)
+print(json.dumps({"first": first, "asked_again": asked_again, "after": after, "outside": [o.emblems, o.attrs],
+                  "columns": cols, "runs_first": runs_first, "told_at_once": told_at_once,
+                  "asked_after_change": asked_after_change, "after_change": [c.emblems, c.attrs.get("trunkline_svn")]}))
+`
+
+func TestPythonStatus(t *testing.T) {
+	py, err := exec.LookPath("python3")
+	if err != nil || runtime.GOOS == "windows" {
+		t.Skip("needs python3 (Linux)")
+	}
+	dir := t.TempDir()
+	run := func(cwd string, args ...string) {
+		t.Helper()
+		cmd := exec.Command(args[0], args[1:]...)
+		cmd.Dir = cwd
+		if out, err := cmd.CombinedOutput(); err != nil {
+			t.Fatalf("%v: %v\n%s", args, err, out)
+		}
+	}
+	put := func(p, s string) {
+		t.Helper()
+		if err := os.MkdirAll(filepath.Dir(p), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(p, []byte(s), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	repo := filepath.Join(dir, "repo")
+	url := "file://" + repo
+	wc, wc2 := filepath.Join(dir, "wc"), filepath.Join(dir, "wc2")
+	run(dir, "svnadmin", "create", repo)
+	run(dir, "svn", "checkout", "-q", url, wc)
+	for _, f := range []string{"clean.txt", "mod.txt", "sub/deep.txt", "lock.txt", "conf.txt", "quiet/q.txt"} {
+		put(filepath.Join(wc, f), "one\n")
+	}
+	run(wc, "svn", "add", "-q", "clean.txt", "mod.txt", "sub", "lock.txt", "conf.txt", "quiet")
+	run(wc, "svn", "commit", "-q", "-m", "files")
+	// A conflict: another working copy commits a change to conf.txt first.
+	run(dir, "svn", "checkout", "-q", url, wc2)
+	put(filepath.Join(wc2, "conf.txt"), "theirs\n")
+	run(wc2, "svn", "commit", "-q", "-m", "theirs")
+	put(filepath.Join(wc, "conf.txt"), "mine\n")
+	run(wc, "svn", "update", "-q", "--accept", "postpone")
+	put(filepath.Join(wc, "mod.txt"), "two\n")
+	put(filepath.Join(wc, "sub/deep.txt"), "two\n")
+	put(filepath.Join(wc, "added.txt"), "new\n")
+	run(wc, "svn", "add", "-q", "added.txt")
+	put(filepath.Join(wc, "new.txt"), "new\n")
+	put(filepath.Join(wc, "newdir/child.txt"), "new\n")
+	run(wc, "svn", "lock", "-q", "lock.txt")
+
+	names := map[string]bool{".": true, "clean.txt": false, "mod.txt": false, "sub": true, "sub/deep.txt": false,
+		"added.txt": false, "new.txt": false, "newdir": true, "newdir/child.txt": false, "lock.txt": false,
+		"conf.txt": false, "quiet": true}
+	ext := filepath.Join(dir, "trunkline.py")
+	if err := os.WriteFile(ext, nautilusExtension("Nautilus", []string{"trunkline"}), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	_ = os.WriteFile(filepath.Join(dir, "fakegi.py"), []byte(fakeGI), 0o644)
+	_ = os.WriteFile(filepath.Join(dir, "status.py"), []byte(exerciseStatus), 0o644)
+	js, _ := json.Marshal(names)
+	out, err := exec.Command(py, filepath.Join(dir, "status.py"), ext, wc, filepath.Join(dir, "elsewhere.txt"), string(js)).CombinedOutput()
+	if err != nil {
+		t.Fatalf("%v\n%s", err, out)
+	}
+	var got struct {
+		First            map[string][]any
+		AskedAgain       []string `json:"asked_again"`
+		After            map[string][]any
+		Outside          []any
+		Columns          [][]string
+		RunsFirst        int    `json:"runs_first"`
+		ToldAtOnce       string `json:"told_at_once"`
+		AskedAfterChange int    `json:"asked_after_change"`
+		AfterChange      []any  `json:"after_change"`
+	}
+	if err := json.Unmarshal(out, &got); err != nil {
+		t.Fatalf("%v\n%s", err, out)
+	}
+	for n, v := range got.First {
+		if v[1] != nil {
+			t.Errorf("%s: shown %v before svn status was back", n, v)
+		}
+	}
+	if len(got.AskedAgain) != len(names) {
+		t.Errorf("asked again: %q, want all %d", got.AskedAgain, len(names))
+	}
+	imp, ro, unr := "emblem-important", "emblem-readonly", "emblem-unreadable"
+	want := map[string][2]any{
+		".":                {[]string{imp}, "Changes inside"},
+		"clean.txt":        {[]string{}, "Normal"},
+		"mod.txt":          {[]string{imp}, "Modified"},
+		"sub":              {[]string{imp}, "Changes inside"},
+		"sub/deep.txt":     {[]string{imp}, "Modified"},
+		"added.txt":        {[]string{}, "Added"},
+		"new.txt":          {[]string{}, "Unversioned"},
+		"newdir":           {[]string{}, "Unversioned"},
+		"newdir/child.txt": {[]string{}, "Unversioned"},
+		"lock.txt":         {[]string{ro}, "Locked"},
+		"conf.txt":         {[]string{unr}, "Conflict"},
+		"quiet":            {[]string{}, "Normal"},
+	}
+	for n, w := range want {
+		g := got.After[n]
+		gotE, _ := json.Marshal(g[0])
+		wantE, _ := json.Marshal(w[0])
+		if string(gotE) != string(wantE) || g[1] != w[1] {
+			t.Errorf("%s: got %s %v, want %s %v", n, gotE, g[1], wantE, w[1])
+		}
+	}
+	if o, _ := json.Marshal(got.Outside); string(o) != "[[],{}]" {
+		t.Errorf("outside a working copy: %s", o)
+	}
+	if len(got.Columns) != 1 || got.Columns[0][2] != "SVN" || got.Columns[0][1] != "trunkline_svn" {
+		t.Errorf("columns: %v", got.Columns)
+	}
+	if got.RunsFirst != 1 {
+		t.Errorf("%d svn status runs for one folder, want 1", got.RunsFirst)
+	}
+	if got.ToldAtOnce != "Normal" || got.AskedAfterChange != 1 {
+		t.Errorf("after a change: told %q at once, asked again %d times", got.ToldAtOnce, got.AskedAfterChange)
+	}
+	if e, _ := json.Marshal(got.AfterChange); string(e) != `[["emblem-important"],"Modified"]` {
+		t.Errorf("after a change and a new run: %s", e)
 	}
 }

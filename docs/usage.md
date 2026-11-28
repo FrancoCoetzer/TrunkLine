@@ -237,10 +237,21 @@ Supported so far:
 Run `trunkline integrate` again after moving TrunkLine: the menu runs the
 program from where it was then.
 
-**Help wanted:** the menus for Nautilus, Dolphin and Thunar have been tried
-by hand. Those for Nemo, Caja, PCManFM-Qt, PCManFM and elementary Files come
-from the same list and are checked by tests, but nobody has tried them in
-those file managers yet. If you use one, please tell us how it went, whether
+**Status on files** (Nautilus, Nemo and Caja): files that need attention get
+a small emblem: **!** modified (on a folder: something inside it changed),
+**×** in conflict, a **lock** for files you have locked. Other files stay
+plain. For the details, turn on the **SVN** column in list view (Nautilus:
+the view options' column chooser): Normal, Modified, Added, Unversioned,
+Conflict, Locked, Changes inside. TrunkLine reads the status in the
+background, one `svn status` per working copy, so a change shows a moment
+after you save. Locks taken by other people need the server, so they show in
+TrunkLine's Locks tab, not here.
+
+**Help wanted:** the menus for Nautilus, Dolphin and Thunar, and the status
+emblems in Nautilus, have been tried by hand. Those for Nemo, Caja,
+PCManFM-Qt, PCManFM and elementary Files (and the status in Nemo and Caja)
+come from the same code and are checked by tests, but nobody has tried them
+in those file managers yet. If you use one, please tell us how it went, whether
 it works or not: [open an issue](https://github.com/FrancoCoetzer/TrunkLine/issues).
 
 Every file manager also has **Open With → TrunkLine** on folders, with no

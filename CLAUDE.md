@@ -101,7 +101,11 @@ rebuild after editing `frontend/dist`.
   `execArg`.
   The Python extension `integrate/nautilus.py` serves Nautilus, Nemo and Caja
   (`__FM__` picks the API); it is tested against a stand-in for that API
-  (`integrate_test.go`). Integrate only replaces or
+  (`integrate_test.go`). Its status emblems and column (`TrunkLineStatus`)
+  answer from a cache and run one `svn status --xml` per working copy as a
+  `Gio.Subprocess` read asynchronously. **No Python threads** in the
+  extension: the file manager holds Python's lock while its own loop runs, so
+  a thread only runs while the file manager happens to call in (it stalled). Integrate only replaces or
   removes files that carry its `writtenBy` mark.
 
 - **Updates** (`internal/update`): releases come from GitHub (`update.Repo`).
