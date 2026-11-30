@@ -79,11 +79,18 @@ async function askLockAndLock(paths) {
   $("lockTitle").textContent = paths.length === 1 ? "Lock " + paths[0] : `Lock ${paths.length} files`;
   $("lockFiles").textContent = "Only you will be able to commit " + (paths.length === 1 ? "it" : "them") +
     " until you commit or unlock. Others see your name and this note.";
-  $("lockComment").value = "";
-  const r = ask($("lockDlg"));
-  $("lockComment").focus();
-  if (await r !== "ok") return;
-  const comment = $("lockComment").value.trim();
+  const p = state.project || {};
+  $("lockComment").value = p.lockTemplate || "";
+  $("lockComment").labels[0].textContent = p.lockMinSize ? "Note for others" : "Note for others (optional)";
+  let comment;
+  for (;;) {
+    const r = ask($("lockDlg"));
+    $("lockComment").focus();
+    if (await r !== "ok") return;
+    comment = $("lockComment").value.trim();
+    if (!p.lockMinSize || comment.length >= p.lockMinSize) break;
+    toast(`This project asks for a lock note of at least ${p.lockMinSize} characters (this one has ${comment.length}).`);
+  }
   const wc = state.view.path;
   try {
     await call("LockFiles", wc, paths, comment, false);

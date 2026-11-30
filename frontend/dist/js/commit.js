@@ -21,9 +21,16 @@ async function withMarkersCheck(f, okLabel) {
 
 async function commit() {
   const sel = checkedChanges();
-  const msg = $("commitMsg").value;
+  let msg = $("commitMsg").value;
   if (!sel.length) return toast("Tick the changes to commit.");
-  if (!msg.trim()) { $("commitMsg").focus(); return toast("Write a commit message first."); }
+  if (!msg.trim() || msg.trim() === commitTemplate().trim()) { $("commitMsg").focus(); return toast("Write a commit message first."); }
+  const min = state.project ? state.project.logMinSize : 0;
+  if (msg.trim().length < min) {
+    $("commitMsg").focus();
+    return toast(`This project asks for a commit message of at least ${min} characters (this one has ${msg.trim().length}).`);
+  }
+  msg = await withIssue(msg); // js/project.js: the issue tracker's line
+  if (msg === null) return;
   await busy($("commitBtn"), async () => {
     const opts = { allowMarkers: false, keepLocks: !$("keepLocksBox").hidden && $("keepLocks").checked, allowPartialMerge: false };
     let rev;
@@ -45,7 +52,8 @@ async function commit() {
       }
     }
     $("keepLocks").checked = false;
-    $("commitMsg").value = "";
+    $("commitMsg").value = commitTemplate();
+    $("issueId").value = "";
     state.log = [];
     toast(rev ? `Committed revision ${rev}.` : "Committed.", "ok");
     clearBanner();

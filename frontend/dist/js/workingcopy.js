@@ -21,6 +21,9 @@ async function openWc(path) {
     state.lockChecked = new Set();
     state.branches = null;
     $("commitMsg").value = "";
+    $("commitMsg").dataset.filled = "";
+    $("issueId").value = "";
+    state.project = null;
     $("diff").replaceChildren();
     $("diffTitle").textContent = "Pick a file to see its changes";
     $("openFileBtn").hidden = true;
@@ -51,6 +54,7 @@ async function openWc(path) {
 
 async function refreshWc(remote) {
   const path = state.view.path;
+  loadProject(path); // js/project.js; the settings can change with an update
   try {
     const [info, st] = await Promise.all([call("Info", path), call("Status", path, remote)]);
     if (!state.view || state.view.path !== path) return;

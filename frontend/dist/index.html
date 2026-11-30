@@ -118,6 +118,11 @@
 
   .commit { border-top: 1px solid var(--line); padding: 10px; display: flex; flex-direction: column; gap: 6px; }
   .commit textarea { width: 100%; min-height: 70px; resize: vertical; }
+  /* tsvn:logwidthmarker: a line at that column */
+  .commit textarea.ruled { font-family: var(--mono); background-origin: content-box; background-repeat: no-repeat; background-attachment: local;
+    background-image: linear-gradient(to right, transparent var(--ruler), var(--line) var(--ruler), var(--line) calc(var(--ruler) + 1px), transparent calc(var(--ruler) + 1px)); }
+  #issueId { flex: 1; min-width: 8ch; }
+  a.issue { color: var(--cyan); }
   .commit .row { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
   /* Revert throws work away: kept apart from Commit, at the far end */
   .commit .row #revertBtn { order: 99; margin-left: auto; }
@@ -569,6 +574,10 @@
               <button type="button" class="ghost" id="wcBannerClose" aria-label="Dismiss" title="Dismiss">×</button>
             </div>
             <textarea id="commitMsg" placeholder="Commit message (Ctrl+Enter to commit)"></textarea>
+            <div class="row" id="issueRow" hidden>
+              <label for="issueId" id="issueLabel"></label>
+              <input id="issueId" autocomplete="off" title="Added to the commit message as this project's issue tracker asks (bugtraq:message)">
+            </div>
             <div class="row">
               <button class="primary" id="commitBtn">Commit</button>
               <label id="keepLocksBox" hidden title="Normally a commit releases your locks on the committed files">
@@ -1029,6 +1038,7 @@
 <script src="js/core.js"></script>
 <script src="js/sidebar.js"></script>
 <script src="js/workingcopy.js"></script>
+<script src="js/project.js"></script>
 <script src="js/diffs.js"></script>
 <script src="js/images.js"></script>
 <script src="js/commit.js"></script>

@@ -93,6 +93,40 @@ func IsOtherRepository(err error) bool {
 	return errors.As(err, &e) && e.has([]string{"E195009"})
 }
 
+// ProjectProps are the TortoiseSVN project settings (bugtraq:* and tsvn:*)
+// that apply to a working copy folder: its own and those it inherits from
+// the folders above it in the repository (svn's inherited-properties cache,
+// so no server call). The nearest folder's value wins.
+func (c *Client) ProjectProps(ctx context.Context, o Opts, path string) (map[string]string, error) {
+	out, err := c.run(ctx, o, nil, "proplist", "-v", "--xml", "--show-inherited-props", "--", path)
+	if err != nil {
+		return nil, err
+	}
+	// The repository's folders root first, then the path itself.
+	var x struct {
+		Targets []struct {
+			Props []struct {
+				XMLName xml.Name
+				Name    string `xml:"name,attr"`
+				Value   string `xml:",chardata"`
+			} `xml:",any"`
+		} `xml:"target"`
+	}
+	if err := xml.Unmarshal(out, &x); err != nil {
+		return nil, errorf("proplist", err)
+	}
+	props := map[string]string{}
+	for _, t := range x.Targets {
+		for _, p := range t.Props {
+			if (p.XMLName.Local == "property" || p.XMLName.Local == "inherited_property") &&
+				(strings.HasPrefix(p.Name, "bugtraq:") || strings.HasPrefix(p.Name, "tsvn:")) {
+				props[p.Name] = strings.ReplaceAll(p.Value, "\r\n", "\n")
+			}
+		}
+	}
+	return props, nil
+}
+
 // Prop is one property of a file or folder.
 type Prop struct {
 	Name  string `json:"name"`

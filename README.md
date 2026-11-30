@@ -62,6 +62,10 @@ work first, then everything else.
   Branches tab, compare with another revision, the latest, or another branch
   or tag ("what changed since v1.0?"). A window lists the changed files; pick
   one for its diff. Swap turns the comparison round.
+- **TortoiseSVN's project settings**: a team's `bugtraq:` and `tsvn:`
+  properties work as in TortoiseSVN: issue numbers in History are links to
+  the issue tracker, the commit box gets an issue field, a message template,
+  a minimum length and a line-width marker ([details](docs/usage.md#your-projects-tortoisesvn-settings)).
 - **Patches** (⋯ menu): save the ticked changes as a `.patch` file to send
   someone, or apply one you were sent. Applying checks first and says which
   files it would change and which parts won't fit; those are saved next to
@@ -254,9 +258,6 @@ deeper tools when a task needs them, and is free on every platform.
 
 What's next, roughly in order:
 
-- **TortoiseSVN's project settings**: issue-tracker links in History
-  (`bugtraq:` properties) and commit message templates and rules (`tsvn:`
-  properties), so teams can switch without changing their repositories.
 - **macOS**.
 - **Signed Windows installers** (no SmartScreen warning) and a TrunkLine
   menu in Explorer.

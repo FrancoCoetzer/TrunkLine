@@ -288,7 +288,7 @@ function showRevision(e) {
   }
   d.replaceChildren(
     el("div", {}, el("b", {}, "r" + e.revision), "  ", e.author || "", el("span", { class: "muted" }, "  " + fmtDate(e.date))),
-    el("pre", {}, e.message || "(no message)"),
+    el("pre", {}, ...withIssueLinks(e.message || "(no message)")),
     el("div", { class: "row" },
       el("button", { onclick: () => pick(null, root + "@" + e.revision, e.revision) }, "Show all changes"),
       " ",

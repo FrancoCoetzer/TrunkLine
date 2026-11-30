@@ -141,6 +141,12 @@ rebuild after editing `frontend/dist`.
   ends, tags), the rest as rows with `skipped`. The page packs lanes whose
   rows don't overlap into one column (`js/graph.js`).
 
+- **TortoiseSVN project settings** (`app_project.go`, `js/project.js`):
+  `bugtraq:*`/`tsvn:*` from `svn proplist --show-inherited-props` of the
+  working copy root (nearest wins), read on each refresh. Issue links go
+  through `OpenIssue(wc, id)`: Go builds the URL from `bugtraq:url` (http(s)
+  only), the page never sends one. The regexes run in the page (JS RegExp).
+
 - **Updates** (`internal/update`): releases come from GitHub (`update.Repo`).
   An update is only installed after its SHA-256 matches the release's
   `SHA256SUMS`; keep that check. The asset names in `AssetName` (per install

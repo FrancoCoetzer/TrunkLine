@@ -83,7 +83,7 @@ async function showBlameRevision(rev) {
     if (!e) throw { message: `r${rev} not found` };
     $("blameCommit").replaceChildren(
       el("b", {}, `r${e.revision}`), `  ${e.author || ""}  ${fmtDate(e.date)}  ·  ${e.paths.length} path${e.paths.length === 1 ? "" : "s"} changed\n`,
-      e.message || "(no message)");
+      ...withIssueLinks(e.message || "(no message)"));
   } catch (err) {
     $("blameCommit").textContent = `r${rev}: ` + parseErr(err).message;
   }

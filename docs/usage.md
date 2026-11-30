@@ -28,6 +28,7 @@ one section per task. Press **F1** in the app for every keyboard shortcut.
 - [From the terminal](#from-the-terminal)
 - [Keyboard](#keyboard)
 - [Coming from TortoiseSVN](#coming-from-tortoisesvn)
+  - [Your project's TortoiseSVN settings](#your-projects-tortoisesvn-settings)
 - [When something goes wrong](#when-something-goes-wrong)
 
 ## Getting started
@@ -447,6 +448,35 @@ working copy**. Where things are:
 | Relocate… | Branches → Server moved… |
 | Repo-browser | Repositories in the sidebar |
 | Clean up… | ⋯ → Clean up |
+
+### Your project's TortoiseSVN settings
+
+Teams often set TortoiseSVN's project properties on their folders. TrunkLine
+reads them from the working copy's top folder and the folders above it in
+the repository (set them with **Properties**, like any property):
+
+- **Issue tracker** (`bugtraq:url`, `bugtraq:logregex`, `bugtraq:message`):
+  issue numbers in log messages are links to the issue in History and Blame.
+  With `bugtraq:message`, the commit box gets an issue field
+  (`bugtraq:label`); what you type there is added to the message as that
+  line, after it or before it (`bugtraq:append`), digits only unless
+  `bugtraq:number` is `false`, and `bugtraq:warnifnoissue` asks before a
+  commit without one. `bugtraq:url` may start with `^/` (the repository
+  root) or `/` (its server); only web pages are opened.
+- **Commit messages**: `tsvn:logtemplate` (or `tsvn:logtemplatecommit`) fills
+  an empty commit box, `tsvn:logminsize` is the shortest message allowed, and
+  `tsvn:logwidthmarker` draws a line at that column (long lines then run past
+  it rather than wrap).
+- **Lock notes**: `tsvn:logtemplatelock` and `tsvn:lockmsgminsize`.
+
+Not used: the templates for branches, imports and other actions, the
+issue-tracker plugins (`bugtraq:provideruuid`), `tsvn:autoprops` and the
+rest. Settings on a subfolder inside the working copy aren't read, only
+the top folder's and those above it. The regular expressions are read as
+JavaScript's, which is close to TortoiseSVN's but not identical. These were
+tried against test repositories, not a real team's set-up yet: if yours
+doesn't behave as it does in TortoiseSVN, please [open an
+issue](https://github.com/FrancoCoetzer/TrunkLine/issues).
 
 ## When something goes wrong
 
