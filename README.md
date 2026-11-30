@@ -253,9 +253,6 @@ deeper tools when a task needs them, and is free on every platform.
 
 What's next, roughly in order:
 
-- **Right-click in your file manager**: Commit, Update, Log, Blame, Lock and
-  more from a TrunkLine menu in Nautilus, Dolphin, Nemo, Caja, Thunar and
-  PCManFM-Qt, with svn status on files where the file manager allows it.
 - **Big repositories**: a revision graph over the whole history (it shows
   the last 300 commits today), and quick status in very large working copies.
 - **TortoiseSVN's project settings**: issue-tracker links in History
