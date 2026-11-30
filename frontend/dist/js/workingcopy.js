@@ -120,16 +120,54 @@ function renderChanges() {
 
   const tb = $("changes");
   tb.replaceChildren();
+  // New rows flash briefly: a few new files stand out; thousands (a big
+  // refactor, a first listing) would only be noise, and slow.
+  const flash = before && rows.filter(c => !before.has(c.path)).length <= MAX_FLASH ? before : null;
   // Files in changelists come after the others, under a heading per changelist.
   const lists = [...new Set(rows.map(c => c.changelist).filter(Boolean))].sort((a, b) => a.localeCompare(b));
   const groups = lists.length ? [["", rows.filter(c => !c.changelist)], ...lists.map(n => [n, rows.filter(c => c.changelist === n)])] : [["", rows]];
+  const items = [];
   for (const [name, members] of groups) {
-    if (lists.length && members.length) tb.append(groupRow(name, members));
-    for (const ch of members) tb.append(changeRow(ch, before, lists.length > 0));
+    if (lists.length && members.length) items.push(() => groupRow(name, members));
+    for (const ch of members) items.push(() => changeRow(ch, flash, lists.length > 0));
   }
   if (!rows.length) tb.append(el("tr", {}, el("td", { colspan: 4, class: "placeholder" }, "No local changes")));
-  rovingRows(tb, hadFocus);
+  appendRows(tb, items, 0, hadFocus);
   afterChanges();
+}
+
+const MAX_FLASH = 50;    // more new rows than this: none flash
+const ROWS_CHUNK = 500;  // rows drawn at a time; more as the list is scrolled
+
+// appendRows draws items (functions making rows) from from on, ROWS_CHUNK at
+// a time: a row at the end draws the next ones when it scrolls near view.
+// Ticking, All and the buttons work on state, so rows not drawn yet count.
+// all: draw every one (Show all).
+function appendRows(tb, items, from, refocus, all = false) {
+  const to = all ? items.length : Math.min(items.length, from + ROWS_CHUNK);
+  const frag = document.createDocumentFragment();
+  for (let i = from; i < to; i++) frag.append(items[i]());
+  tb.append(frag);
+  if (to < items.length) {
+    const more = el("tr", { class: "more" }, el("td", { colspan: 4, class: "placeholder" },
+      `${(items.length - to).toLocaleString()} more… `,
+      el("button", { type: "button", class: "ghost", onclick: e => {
+        e.stopPropagation();
+        io.disconnect();
+        more.remove();
+        appendRows(tb, items, to, false, true);
+      } }, "Show all")));
+    tb.append(more);
+    const io = new IntersectionObserver(es => {
+      if (!es.some(e => e.isIntersecting)) return;
+      io.disconnect();
+      if (!more.isConnected) return; // the list was drawn again since
+      more.remove();
+      appendRows(tb, items, to, false);
+    }, { root: tb.closest(".scroll"), rootMargin: "600px 0px" });
+    io.observe(more);
+  }
+  rovingRows(tb, refocus);
 }
 
 // groupRow is the heading of a changelist in the Changes list (name "": the
