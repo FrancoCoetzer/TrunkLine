@@ -33,8 +33,10 @@ type App struct {
 	svnErr error
 
 	mu       sync.Mutex
-	creds    map[string]svn.Creds // host -> login, for this session only
-	opCancel context.CancelFunc   // the running checkout/update, if any
+	creds    map[string]svn.Creds       // host -> login, for this session only
+	opCancel context.CancelFunc         // the running checkout/update, if any
+	blames   map[int]context.CancelFunc // the blames running, by blameGen
+	blameGen int
 
 	updating   sync.Mutex      // one app update at a time
 	notifyOK   bool            // the system offers desktop notifications

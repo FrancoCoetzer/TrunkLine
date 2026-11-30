@@ -12,6 +12,8 @@ let blame = null; // the result on show
 // note, if given, is shown above the lines.
 let blameNote = "";
 let blameRel = null; // the working copy file being blamed, for its History button
+// blameLoading is the blame being worked out (closing the window stops it).
+let blameLoading = null;
 async function openBlame(load, note = "", rel = null) {
   blameNote = note;
   blameRel = rel;
@@ -19,17 +21,45 @@ async function openBlame(load, note = "", rel = null) {
   const dlg = $("blameDlg");
   $("blameTitle").textContent = "Blame";
   $("blameStats").textContent = "";
-  $("blameCommit").textContent = "Loading…";
   $("blameBody").replaceChildren();
   if (!dlg.open) dlg.showModal();
+  // svn says nothing until it's done: show that it's working, and for how long.
+  const me = blameLoading = {};
+  const began = Date.now();
+  const tick = () => {
+    const s = Math.round((Date.now() - began) / 1000);
+    $("blameCommit").textContent = "Working out who last changed each line…" + (s >= 2 ? ` ${s} s\n` +
+      "svn reads every version of the file, so a file with a long history takes a while (longer over a slow connection). Close to stop." : "");
+  };
+  tick();
+  const timer = setInterval(tick, 1000);
+  $("blameBar").classList.add("on");
   try {
-    blame = await load();
+    const b = await load();
+    if (blameLoading !== me) return;
+    blame = b;
   } catch (e) {
-    $("blameCommit").textContent = parseErr(e).message;
+    const err = parseErr(e);
+    if (blameLoading === me && err.kind !== "canceled") $("blameCommit").textContent = err.message;
     return;
+  } finally {
+    clearInterval(timer);
+    if (blameLoading === me) {
+      blameLoading = null;
+      $("blameBar").classList.remove("on");
+    }
   }
   renderBlame();
 }
+// Closed while svn still works on it: stop svn.
+// (The event comes after the fact: a close just before a new blame opened
+// the window again must not stop that one.)
+$("blameDlg").addEventListener("close", () => {
+  if (!blameLoading || $("blameDlg").open) return;
+  blameLoading = null;
+  $("blameBar").classList.remove("on");
+  Go().CancelBlame();
+});
 
 function renderBlame() {
   const lines = blame.lines;
