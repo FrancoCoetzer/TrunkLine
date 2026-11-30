@@ -47,6 +47,11 @@
   .navitem { display: block; width: 100%; text-align: left; background: transparent; border: 1px solid transparent; padding: 6px 8px; }
   .navitem .sub { display: block; color: var(--ink-dim); font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .navitem.active { background: var(--cyan-tint); border-color: var(--cyan); }
+  /* Each sidebar item has a ⋯ (its right-click menu), shown on hover, focus, or when it's open */
+  .navrow { position: relative; }
+  .navrow .navitem { padding-right: 34px; }
+  .navmore { position: absolute; right: 4px; top: 5px; padding: 2px 8px; opacity: 0; }
+  .navrow:hover .navmore, .navmore:focus-visible, .navmore[aria-expanded="true"], .navitem.active + .navmore { opacity: 1; }
   .empty { color: var(--ink-dim); padding: 4px 8px; font-size: 12px; }
 
   main { min-width: 0; min-height: 0; display: flex; flex-direction: column; }
@@ -565,8 +570,6 @@
           <button id="applyPatchBtn" title="Bring the changes in a .patch file into this working copy">Apply a patch…</button>
           <hr>
           <button id="cleanupBtn" title="svn cleanup: release a working copy locked by an interrupted operation">Clean up (after an interrupted operation)</button>
-          <hr>
-          <button class="danger" id="removeWcBtn" title="The files stay on disk">Remove from the list</button>
         </div>
       </div>
       <div class="tabs" role="tablist" aria-label="Working copy">
@@ -625,7 +628,7 @@
         </div>
         <div class="pane">
           <div class="toolbar"><span id="diffTitle" class="muted">Pick a file to see its changes</span>
-            <span style="flex:1"></span><button class="ghost sbsBtn" aria-pressed="false" title="Old and new next to each other (View menu)">Side by side</button><button class="ghost" id="mergeFileBtn" hidden title="Merge the conflicting changes by hand, chunk by chunk">Merge…</button><button class="ghost" id="moveFileBtn" hidden title="Rename or move it (svn move: the history comes along)">Rename</button><button class="ghost" id="propsFileBtn" hidden title="svn properties: line endings, needs-lock, ignore lists…">Properties</button><button class="ghost" id="historyFileBtn" hidden title="The commits that changed this file">History</button><button class="ghost" id="blameFileBtn" hidden title="Who last changed each line">Blame</button><button class="ghost" id="openFileBtn" hidden>Open file</button></div>
+            <span style="flex:1"></span><button class="ghost sbsBtn" aria-pressed="false" title="Old and new next to each other (View menu)">Side by side</button><button class="ghost" id="mergeFileBtn" hidden title="Merge the conflicting changes by hand, chunk by chunk">Merge…</button><button class="ghost" id="historyFileBtn" hidden title="The commits that changed this file">History</button><button class="ghost" id="blameFileBtn" hidden title="Who last changed each line">Blame</button><button class="icon ghost" id="fileMenuBtn" hidden popovertarget="fileMenu" aria-haspopup="menu" aria-expanded="false" title="More for this file (or right-click it in the list)" aria-label="More for this file">⋯</button></div>
           <div class="scroll"><div id="diff" class="diff"></div></div>
         </div>
       </div>
@@ -698,7 +701,6 @@
         <button class="primary" id="checkoutHereBtn" title="A working copy you can commit from">Check out this folder</button>
         <button id="exportHereBtn" title="Just the files: a plain copy with no link to the repository (svn export)">Export</button>
         <button id="importHereBtn" title="Commit a folder from your computer into a new folder here (svn import)">Import folder here…</button>
-        <button class="ghost" id="removeServerBtn">Remove</button>
       </div>
       <div class="toolbar"><div class="crumbs" id="crumbs"></div><span style="flex:1"></span>
         <button class="ghost" id="repoMkdirBtn" title="A new folder here, in one commit">New folder…</button>
@@ -710,6 +712,36 @@
   </main>
 </div>
 
+<!-- Right-click (or ⋯) menus: a working copy or a repository in the sidebar, a file in Changes (js/contextmenus.js) -->
+<div id="wcItemMenu" class="menu" role="menu" popover>
+  <button role="menuitem" data-cmd="wcItemOpen">Open</button>
+  <button role="menuitem" data-cmd="wcItemFolder">Open the folder</button>
+  <button role="menuitem" data-cmd="wcItemCopy">Copy the path</button>
+  <hr>
+  <button role="menuitem" class="danger" id="removeWcBtn" title="The files stay on disk">Remove from the list…</button>
+</div>
+<div id="serverItemMenu" class="menu" role="menu" popover>
+  <button role="menuitem" data-cmd="serverItemOpen">Browse</button>
+  <button role="menuitem" data-cmd="serverItemCopy">Copy URL</button>
+  <hr>
+  <button role="menuitem" class="danger" id="removeServerBtn" title="Nothing changes on the server">Remove from the list…</button>
+</div>
+<div id="fileMenu" class="menu" role="menu" popover>
+  <button role="menuitem" id="openFileBtn">Open<kbd>Enter</kbd></button>
+  <button role="menuitem" data-cmd="fileFolder">Show in its folder</button>
+  <hr>
+  <button role="menuitem" data-cmd="fileMerge" data-for="mergeFileBtn">Merge the conflict…</button>
+  <button role="menuitem" data-cmd="fileBlame" data-for="blameFileBtn">Blame (who changed each line)</button>
+  <button role="menuitem" data-cmd="fileHistory" data-for="historyFileBtn">History of this file</button>
+  <hr>
+  <button role="menuitem" data-cmd="fileAdd" id="fmAdd" title="Put it in svn: the next commit takes it along">Add to svn</button>
+  <button role="menuitem" data-cmd="fileIgnore" id="fmIgnore">Ignore…</button>
+  <button role="menuitem" data-cmd="fileChangelist" id="fmChangelist">Put in a changelist…</button>
+  <button role="menuitem" id="moveFileBtn" title="svn move: the history comes along">Rename or move…</button>
+  <button role="menuitem" id="propsFileBtn" title="svn properties: line endings, needs-lock, ignore lists…">Properties…</button>
+  <hr>
+  <button role="menuitem" class="danger" data-cmd="fileRevert" id="fmRevert" title="Throw away your changes to this file">Revert…</button>
+</div>
 <div id="entryMenu" class="menu" role="menu" popover>
   <button role="menuitem" data-cmd="entryMove">Rename or move…</button>
   <button role="menuitem" data-cmd="entryCopyUrl">Copy URL</button>
@@ -1081,5 +1113,6 @@
 <script src="js/blame.js"></script>
 <script src="js/updates.js"></script>
 <script src="js/start.js"></script>
+<script src="js/contextmenus.js"></script>
 </body>
 </html>

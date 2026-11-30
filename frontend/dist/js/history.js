@@ -92,15 +92,6 @@ $("cleanupBtn").onclick = () => busy($("cleanupBtn"), async () => {
   toast("Cleanup done.", "ok");
   await refreshWc(false);
 });
-$("removeWcBtn").onclick = async () => {
-  const wc = state.wcs.find(w => w.path === state.view.path);
-  if (!await confirmDanger("Remove from the list?", `${wc ? wc.name : ""} (${state.view.path}) leaves the sidebar. The files stay on disk.`, "Remove")) return;
-  await Go().RemoveWorkingCopy(state.view.path);
-  state.view = null;
-  store("last", "");
-  await reloadLists();
-  showView("welcome");
-};
 $("browseWcBtn").onclick = () => {
   if (state.info) openBrowse(state.info.repoRoot, state.info.url, null);
 };

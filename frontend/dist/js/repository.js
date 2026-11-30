@@ -11,7 +11,6 @@ async function openBrowse(server, url, name) {
   state.view = { type: "browse", server: name === null ? null : server, url, root: null, name };
   if (name !== null) store("last", JSON.stringify(state.view));
   $("browseName").textContent = name || "Repository";
-  $("removeServerBtn").hidden = name === null;
   renderSidebar();
   showView("browse");
   $("entries").replaceChildren(el("tr", {}, el("td", { class: "placeholder", colspan: 5 }, "Loading…")));
@@ -89,15 +88,6 @@ async function listBrowse() {
   } catch (e) { report(e); }
 }
 
-$("removeServerBtn").onclick = async () => {
-  if (!state.view.server) return;
-  if (!await confirmDanger("Remove repository?", `${state.view.name} leaves the sidebar. Nothing changes on the server.`, "Remove")) return;
-  await Go().RemoveServer(state.view.server);
-  state.view = null;
-  store("last", "");
-  await reloadLists();
-  showView("welcome");
-};
 
 // ---- Changing the repository from the browser --------------------------------------------------
 //

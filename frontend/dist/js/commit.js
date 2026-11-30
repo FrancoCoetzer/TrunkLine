@@ -66,27 +66,33 @@ $("commitMsg").addEventListener("keydown", e => {
   if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) { e.preventDefault(); commit(); }
 });
 
-$("revertBtn").onclick = async () => {
-  const sel = checkedChanges().filter(c => c.item !== "unversioned");
+// The ticked files (the buttons above the list and in the New files heading)
+// or one file (its right-click menu): withBusy marks the button while it runs.
+const withBusy = (btn, f) => btn ? busy(btn, f) : f().catch(report);
+
+$("revertBtn").onclick = () => revertFiles(checkedChanges().filter(c => c.item !== "unversioned"), $("revertBtn"));
+async function revertFiles(sel, btn) {
   if (!sel.length) return;
   const list = sel.slice(0, 12).map(c => "  " + c.path).join("\n") + (sel.length > 12 ? `\n  … and ${sel.length - 12} more` : "");
   if (!await confirmDanger("Revert changes?", `Your local changes to these will be lost:\n\n${list}`, "Revert")) return;
-  await busy($("revertBtn"), async () => {
+  await withBusy(btn, async () => {
     await call("Revert", state.view.path, sel.map(c => c.path));
     toast(`Reverted ${sel.length} item${sel.length === 1 ? "" : "s"}.`, "ok");
     await refreshWc(false);
     if (state.diffPath) { const c = state.changes.find(c => c.path === state.diffPath); if (c) showDiff(c); else $("diff").replaceChildren(); }
   });
-};
+}
 
-$("addBtn").onclick = () => busy($("addBtn"), async () => {
-  const sel = newFiles();
-  await call("Add", state.view.path, sel.map(c => c.path));
-  await refreshWc(false);
-});
+$("addBtn").onclick = () => addFiles(newFiles(), $("addBtn"));
+function addFiles(sel, btn) {
+  return withBusy(btn, async () => {
+    await call("Add", state.view.path, sel.map(c => c.path));
+    await refreshWc(false);
+  });
+}
 
-$("ignoreBtn").onclick = async () => {
-  const sel = newFiles();
+$("ignoreBtn").onclick = () => ignoreFiles(newFiles(), $("ignoreBtn"));
+async function ignoreFiles(sel, btn) {
   if (!sel.length) return;
   const names = sel.map(c => c.path.split("/").pop());
   const exts = [...new Set(names.map(n => (n.lastIndexOf(".") > 0 ? n.slice(n.lastIndexOf(".")) : "")))];
@@ -100,7 +106,7 @@ $("ignoreBtn").onclick = async () => {
   $("ignoreRecursive").checked = false;
   if (await ask($("ignoreDlg")) !== "ok") return;
   const byExt = document.querySelector('input[name="ignoreBy"]:checked').value === "ext";
-  await busy($("ignoreBtn"), async () => {
+  await withBusy(btn, async () => {
     const folders = await call("Ignore", state.view.path, sel.map(c => c.path), byExt, $("ignoreRecursive").checked);
     for (const c of sel) state.checked.delete(c.path);
     // Tick the folders whose ignore list changed, ready to commit.
@@ -110,7 +116,7 @@ $("ignoreBtn").onclick = async () => {
     if (folders.length) setBanner("info", `Ignored. The ignore list of ${names} changed: it's ticked, so commit it and everyone gets the same ignores.`);
     else toast("Those were already ignored.", "ok");
   });
-};
+}
 
 $("resolveBtn").onclick = () => busy($("resolveBtn"), async () => {
   const sel = checkedChanges().filter(c => c.item === "conflicted" || c.props === "conflicted" || c.treeConflict);
@@ -143,10 +149,11 @@ async function setChangelist(files, name) {
   await refreshWc(false);
 }
 
-$("changelistBtn").onclick = async () => {
-  const sel = checkedChanges().filter(canChangelist);
+$("changelistBtn").onclick = () => changelistFiles(checkedChanges());
+async function changelistFiles(files) {
+  const sel = files.filter(canChangelist);
   if (!sel.length) return toast("Tick files that are in svn (not new ones or folders) to group them.");
-  const skipped = checkedChanges().length - sel.length;
+  const skipped = files.length - sel.length;
   $("clFiles").textContent = sel.slice(0, 10).map(c => "  " + c.path + (c.changelist ? `  (in ${c.changelist})` : "")).join("\n") +
     (sel.length > 10 ? `\n  … and ${sel.length - 10} more` : "") +
     (skipped ? `\n\n${skipped} ticked item${skipped === 1 ? " is" : "s are"} new or a folder and can't be in a changelist.` : "");
@@ -165,4 +172,4 @@ $("changelistBtn").onclick = async () => {
     if (name) return setChangelist(sel, name);
     toast("Give the changelist a name.");
   }
-};
+}

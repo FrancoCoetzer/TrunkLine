@@ -107,7 +107,17 @@ Undo before committing: tick files and press **Revert…** (above the list).
 ## When you need more
 
 Everything below is a click away from where you already are: a button above
-the diff, a tab, or the **⋯** menu next to Update.
+the diff, a tab, or a menu. Each thing has its own menu, on a right-click or
+its **⋯** button:
+
+- **A file** in Changes (or ⋯ above its diff): Open, Show in its folder,
+  Blame, History, Add, Ignore, changelist, Rename or move, Properties, and
+  Revert last.
+- **A working copy or a repository** in the sidebar: Open, Open the folder,
+  Copy the path or URL, and **Remove from the list…** last (asks first; the
+  files and the server stay as they are).
+- **The open working copy** (⋯ next to Update): check the server, browse
+  the repository, patches, choose folders, clean up.
 
 ### Conflicts
 
@@ -192,8 +202,8 @@ be merged afterwards. Lock it first.
   box ticks the whole group.
 - **Show unversioned files** (View menu, or **Hide** / **Show** in the New
   files heading) hides or shows files svn doesn't know about.
-- **Rename** (above the diff) or **Rename or move a file or folder…** (⋯)
-  moves it with its history.
+- **Rename or move…** (a file's menu) or **Rename or move a file or
+  folder…** (⋯ next to Update) moves it with its history.
 
 ### Patches
 
@@ -206,7 +216,7 @@ From the **⋯** menu:
 
 ### Properties and externals
 
-**Properties** (above a diff, or **Properties of the top folder** in ⋯) shows
+**Properties…** (a file's menu, or **Properties of the top folder** in ⋯) shows
 a file's or folder's svn properties with a short explanation of each one svn
 knows: line endings, needs-lock, ignore lists, and your own. `svn:externals`
 (folders fetched from elsewhere) is edited as a table of URL, revision and
@@ -462,7 +472,7 @@ working copy**. Where things are:
 | Revert… | Revert |
 | Add to ignore list | Ignore… |
 | Create patch… / Apply patch… | ⋯ → Save ticked changes as a patch… / Apply a patch… |
-| Properties | Properties above the diff |
+| Properties | Properties… in the file's menu (right-click) |
 | Relocate… | Branches → Server moved… |
 | Repo-browser | Repositories in the sidebar |
 | Clean up… | ⋯ → Clean up |

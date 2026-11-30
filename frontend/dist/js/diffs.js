@@ -110,6 +110,7 @@ async function showDiff(ch) {
   for (const tr of $("changes").children) tr.classList.toggle("sel", tr.dataset.key === ch.path);
   $("diffTitle").textContent = ch.path;
   $("openFileBtn").hidden = false;
+  $("fileMenuBtn").hidden = false;
   // only files that are in the repository have a history to blame
   $("blameFileBtn").hidden = ch.isDir || ["unversioned", "added", "replaced", "missing"].includes(ch.item);
   $("historyFileBtn").hidden = ["unversioned", "added", "replaced"].includes(ch.item);

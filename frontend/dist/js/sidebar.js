@@ -21,18 +21,37 @@ function renderSidebar() {
   if (!state.wcs.length) wcList.append(el("div", { class: "empty" }, "None yet"));
   for (const wc of state.wcs) {
     const active = state.view && state.view.type === "wc" && state.view.path === wc.path;
-    wcList.append(el("button", { class: "navitem" + (active ? " active" : ""), title: wc.path, "aria-current": active ? "page" : null,
-      onclick: () => openWc(wc.path) }, wc.name, el("span", { class: "sub" }, shortPath(wc.path))));
+    const item = el("button", { class: "navitem" + (active ? " active" : ""), title: wc.path, "aria-current": active ? "page" : null,
+      onclick: () => openWc(wc.path) }, wc.name, el("span", { class: "sub" }, shortPath(wc.path)));
+    wcList.append(navRow(item, $("wcItemMenu"), wc.name, () => { state.menuWc = wc; }));
   }
   const sl = $("serverList");
   sl.replaceChildren();
   if (!state.servers.length) sl.append(el("div", { class: "empty" }, "None yet"));
   for (const s of state.servers) {
     const active = state.view && state.view.type === "browse" && state.view.server === s.url;
-    sl.append(el("button", { class: "navitem" + (active ? " active" : ""), title: s.url, "aria-current": active ? "page" : null,
+    const item = el("button", { class: "navitem" + (active ? " active" : ""), title: s.url, "aria-current": active ? "page" : null,
       onclick: () => openBrowse(s.url, s.url, s.name) },
-      s.name, el("span", { class: "sub" }, s.url)));
+      s.name, el("span", { class: "sub" }, s.url));
+    sl.append(navRow(item, $("serverItemMenu"), s.name, () => { state.menuServer = s; }));
   }
+}
+
+// navRow is a sidebar item with its menu (Open, Remove from the list…):
+// from its ⋯ button or a right-click. pick tells the menu which item it's for.
+function navRow(item, menu, name, pick) {
+  const more = el("button", { type: "button", class: "ghost navmore", "aria-haspopup": "menu", "aria-expanded": "false",
+    "aria-label": "More for " + name, title: "More (or right-click)" }, "⋯");
+  more.onclick = e => {
+    e.stopPropagation();
+    pick();
+    if (menu.matches(":popover-open") && menu._btn === more) return menu.hidePopover();
+    if (menu.matches(":popover-open")) menu.hidePopover();
+    menu._btn = more;
+    menu.showPopover();
+  };
+  item.oncontextmenu = e => { e.preventDefault(); pick(); openMenuAt(menu, e, item); };
+  return el("div", { class: "navrow" }, item, more);
 }
 
 function showView(which) {

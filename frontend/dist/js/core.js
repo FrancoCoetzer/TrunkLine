@@ -146,6 +146,7 @@ function dismissToast(t, byUser) {
 
 document.addEventListener("keydown", e => {
   if (e.key !== "Escape" || modalOpen()) return;
+  if (document.querySelector(".menu:popover-open")) return; // Esc closes the open menu first
   const last = [...$("toasts").children].reverse().find(x => !x.classList.contains("leaving"));
   if (last) { e.preventDefault(); dismissToast(last, true); }
 });
@@ -477,7 +478,29 @@ function zoomScale() {
   return z > 0 ? z : 1;
 }
 
-function menuItems(menu) { return [...menu.querySelectorAll("button")].filter(b => !b.disabled); }
+function menuItems(menu) { return [...menu.querySelectorAll("button")].filter(b => !b.disabled && !b.hidden); }
+
+// tidySeparators hides a menu's lines that would separate nothing (items
+// hidden for what the menu is about): at the ends, or two in a row.
+function tidySeparators(menu) {
+  let prev = null;
+  for (const c of menu.children) {
+    if (c.tagName === "HR") { c.hidden = !prev || prev.tagName === "HR"; if (!c.hidden) prev = c; } else if (!c.hidden) prev = c;
+  }
+  if (prev && prev.tagName === "HR") prev.hidden = true;
+}
+
+// openMenuAt opens a menu at a point (a right-click), or under an element
+// when e is a key press (the Menu key, Shift+F10); focus goes back to back
+// when it closes from the keyboard.
+function openMenuAt(menu, e, back) {
+  if (menu.matches(":popover-open")) menu.hidePopover();
+  const fromKeys = !e.clientX && !e.clientY;
+  const r = back.getBoundingClientRect();
+  menu._at = fromKeys ? { x: r.left + 24, y: r.bottom, back } : { x: e.clientX, y: e.clientY, back };
+  menu._focusFirst = fromKeys;
+  menu.showPopover();
+}
 
 // setupMenu wires menu to its trigger btn; align "left" or "right" lines up
 // that edge of the menu with the button's.
@@ -486,6 +509,14 @@ function setupMenu(menu, defaultBtn, align) {
   menu.addEventListener("beforetoggle", e => {
     if (e.newState !== "open") return;
     if (menu._prepare) menu._prepare();
+    tidySeparators(menu);
+    if (menu._at) { // a right-click: at the pointer, kept inside the window (see openMenuAt)
+      const z = zoomScale();
+      menu.style.top = Math.round(menu._at.y / z) + "px";
+      menu.style.left = Math.round(menu._at.x / z) + "px";
+      menu.style.right = "auto";
+      return;
+    }
     const btn = anchor();
     const r = btn.getBoundingClientRect(), z = zoomScale();
     menu.style.top = Math.round((r.bottom + 4) / z) + "px";
@@ -499,8 +530,15 @@ function setupMenu(menu, defaultBtn, align) {
   });
   menu.addEventListener("toggle", e => {
     const open = e.newState === "open";
-    const btn = anchor();
-    btn.setAttribute("aria-expanded", open ? "true" : "false");
+    if (open && menu._at) {
+      const r = menu.getBoundingClientRect(), z = zoomScale();
+      if (r.right > innerWidth - 4) menu.style.left = Math.round(Math.max(4, menu._at.x - r.width) / z) + "px";
+      if (r.bottom > innerHeight - 4) menu.style.top = Math.round(Math.max(4, menu._at.y - r.height) / z) + "px";
+    }
+    const btn = menu._at ? menu._at.back : anchor();
+    if (!btn) return;
+    if (!menu._at) btn.setAttribute("aria-expanded", open ? "true" : "false");
+    if (!open) menu._at = null;
     if (open && (menu._focusFirst || btn.matches(":focus-visible"))) {
       const first = menuItems(menu)[0];
       if (first) first.focus();
@@ -531,6 +569,9 @@ function setupMenu(menu, defaultBtn, align) {
 }
 setupMenu($("wcMenu"), $("wcMenuBtn"), "right");
 setupMenu($("entryMenu"), $("repoCopyUrlBtn"), "right"); // opened from each row's ⋯ (its _btn)
+setupMenu($("fileMenu"), $("fileMenuBtn"), "right");
+setupMenu($("wcItemMenu"), null, "left");     // opened from a sidebar item's ⋯ (its _btn) or a right-click
+setupMenu($("serverItemMenu"), null, "left");
 
 // The menu bar: File, View, Help.
 const BAR = [["mbFile", "menuFile"], ["mbView", "menuView"], ["mbHelp", "menuHelp"]];

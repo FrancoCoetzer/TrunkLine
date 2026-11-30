@@ -33,6 +33,8 @@ async function openWc(path) {
     $("openFileBtn").hidden = true;
     $("blameFileBtn").hidden = true;
     $("historyFileBtn").hidden = true;
+    $("fileMenuBtn").hidden = true;
+    $("mergeFileBtn").hidden = true;
     state.historyFile = null;
     state.logSearch = "";
     $("logSearch").value = "";
@@ -299,6 +301,7 @@ function changeRow(ch, before, grouped) {
     el("td", { class: "path", title: ch.path + (ch.changelist ? "  (changelist " + ch.changelist + ")" : "") },
       ch.path + (ch.isDir ? "/" : ""), lockMark(ch.lockState, ch.lock)));
   tr.ondblclick = () => Go().Open(state.view.path, ch.path);
+  tr.oncontextmenu = e => { e.preventDefault(); showDiff(ch); openMenuAt($("fileMenu"), e, tr); };
   tr.dataset.key = ch.path;
   tr._move = () => showDiff(ch);
   if (can) tr._space = () => box.click();
@@ -312,7 +315,7 @@ function afterChanges() {
     state.diffPath = null;
     $("diff").replaceChildren();
     $("diffTitle").textContent = "Pick a file to see its changes";
-    for (const id of ["openFileBtn", "blameFileBtn", "historyFileBtn", "propsFileBtn", "moveFileBtn", "mergeFileBtn"]) $(id).hidden = true;
+    for (const id of ["openFileBtn", "blameFileBtn", "historyFileBtn", "propsFileBtn", "moveFileBtn", "mergeFileBtn", "fileMenuBtn"]) $(id).hidden = true;
   }
   // The banner's guidance is done with once there's nothing left to act on.
   if (state.banner && state.banner.kind === "conflict" && !state.changes.some(c => c.item === "conflicted" || c.props === "conflicted" || c.treeConflict)) clearBanner();
