@@ -27,6 +27,7 @@ import (
 	"time"
 
 	"trunkline/internal/config"
+	"trunkline/internal/logcache"
 	"trunkline/internal/svn"
 )
 
@@ -263,6 +264,34 @@ func TestBigRepo(t *testing.T) {
 		e, err := a.Log(url, 0, 200, "calibration")
 		return n(len(e), "entries"), err
 	})
+	// The same search from the saved log (internal/logcache): the first one
+	// fetches the whole log; a new session reads it from disk; after that
+	// it's in memory. Each asks the server only for new revisions.
+	saved := t.TempDir()
+	run("History: search, first time (saves the log)", func() (string, error) {
+		a.logs = logcache.New(t.TempDir())
+		e, err := a.Log(url, 0, 200, "calibration")
+		return n(len(e), "entries"), err
+	})
+	a.logs = logcache.New(saved)
+	if _, err := a.Log(url, 0, 200, "calibration"); err != nil {
+		t.Fatal(err)
+	}
+	run("History: search, saved log (new session)", func() (string, error) {
+		a.logs = logcache.New(saved)
+		e, err := a.Log(url, 0, 200, "calibration")
+		return n(len(e), "entries"), err
+	})
+	run("History: search, saved log", func() (string, error) {
+		e, err := a.Log(url, 0, 200, "calibration")
+		return n(len(e), "entries"), err
+	})
+	run("History: search, saved log, no match", func() (string, error) {
+		e, err := a.Log(url, 0, 200, "no such words")
+		return n(len(e), "entries"), err
+	})
+	a.logs = nil
+
 	run("History of hot.c (first page)", func() (string, error) {
 		e, err := a.Log(url+"/src/hot.c", 0, 100, "")
 		return n(len(e), "entries"), err

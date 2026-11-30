@@ -2,7 +2,9 @@
 // fixture holds, logs no errors, and is attached as a screenshot to the
 // report (npx playwright show-report).
 const { test, expect } = require("@playwright/test");
-const { watchErrors, openWorkingCopy, shot } = require("./helpers");
+const fs = require("fs");
+const path = require("path");
+const { fx, watchErrors, openWorkingCopy, shot } = require("./helpers");
 
 for (const theme of ["light", "dark"]) {
   test.describe(theme, () => {
@@ -27,6 +29,22 @@ for (const theme of ["light", "dark"]) {
       await page.locator("#log").getByText("Limit the speed").click();
       await expect(page.locator("#revDetail")).toBeVisible();
       await shot(page, info, theme + "-history");
+    });
+
+    test("history search, from the saved log", async ({ page }) => {
+      await page.getByRole("tab", { name: "History" }).click();
+      await page.locator("#logSearch").fill("SPEED");
+      await page.locator("#logSearch").press("Enter");
+      await expect(page.locator("#logStatusText")).toHaveText('1 match for "SPEED"');
+      await expect(page.locator("#log")).toContainText("Limit the speed");
+      // A changed path is searched too.
+      await page.locator("#logSearch").fill("logo.bmp");
+      await page.locator("#logSearch").press("Enter");
+      await expect(page.locator("#log")).toContainText("Move the logo's box");
+      await expect(page.locator("#log")).not.toContainText("Limit the speed");
+      // The log was saved in the scratch cache folder.
+      const saved = path.join(fx().dir, "cache", "trunkline", "log");
+      expect(fs.readdirSync(saved).length).toBe(1);
     });
 
     test("branches and the revision graph", async ({ page }, info) => {

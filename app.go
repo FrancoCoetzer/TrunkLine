@@ -15,6 +15,7 @@ import (
 	"github.com/wailsapp/wails/v2/pkg/runtime"
 
 	"trunkline/internal/config"
+	"trunkline/internal/logcache"
 	"trunkline/internal/svn"
 	"trunkline/internal/update"
 )
@@ -35,10 +36,11 @@ type App struct {
 	creds    map[string]svn.Creds // host -> login, for this session only
 	opCancel context.CancelFunc   // the running checkout/update, if any
 
-	updating sync.Mutex  // one app update at a time
-	notifyOK bool        // the system offers desktop notifications
-	pending  *cliRequest // the command line's action, until the page asks (PendingAction)
-	noEvents bool        // tests: there's no window to send events to
+	updating sync.Mutex      // one app update at a time
+	notifyOK bool            // the system offers desktop notifications
+	pending  *cliRequest     // the command line's action, until the page asks (PendingAction)
+	noEvents bool            // tests: there's no window to send events to
+	logs     *logcache.Cache // saved logs for History's search (nil: none, search svn each time)
 }
 
 // emit sends an event to the page.
@@ -58,6 +60,9 @@ func NewApp() (*App, error) {
 		return nil, fmt.Errorf("reading the settings in %s: %w", dir, err)
 	}
 	a := &App{cfg: cfg, creds: map[string]svn.Creds{}}
+	if d, err := logcache.Dir(); err == nil {
+		a.logs = logcache.New(d)
+	}
 	a.svn, a.svnErr = svn.Find()
 	return a, nil
 }

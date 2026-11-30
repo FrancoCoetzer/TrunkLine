@@ -232,12 +232,12 @@ func (c *Client) Log(ctx context.Context, o Opts, target string, from, limit int
 const MaxSearchResults = 500
 
 // LogSearch is Log, keeping only the revisions whose message, author, date
-// or changed paths contain search (case-insensitive). svn's --search matches
-// a glob against the whole field, and --limit would limit the revisions
-// searched rather than the results, so: plain text is wrapped as *text*
-// (with glob characters escaped), text with * or ? is used as the glob it
-// is, all of history is searched, and the results are capped at limit (at
-// most MaxSearchResults).
+// or changed paths contain search (case-insensitive, accents ignored). svn's
+// --search looks for a glob anywhere in each field, and --limit would limit
+// the revisions searched rather than the results, so: plain text has its
+// glob characters escaped (searchGlob), text with * or ? is used as the glob
+// it is, all of history is searched, and the results are capped at limit (at
+// most MaxSearchResults). LogMatcher (search.go) is the same search in Go.
 func (c *Client) LogSearch(ctx context.Context, o Opts, target string, from, limit int, search string) ([]LogEntry, error) {
 	args := []string{"log", "--xml", "-v"}
 	if strings.Trim(search, "* ") == "" {
@@ -255,6 +255,13 @@ func (c *Client) LogSearch(ctx context.Context, o Opts, target string, from, lim
 		args = append(args, "-r", "HEAD:1")
 	}
 	return c.log(ctx, o, args, target, limit)
+}
+
+// LogRange is every revision of target from newest back to oldest (revision
+// numbers or HEAD), newest first, with their changed paths: what a saved log
+// (internal/logcache) is made of.
+func (c *Client) LogRange(ctx context.Context, o Opts, target, newest, oldest string) ([]LogEntry, error) {
+	return c.log(ctx, o, []string{"log", "--xml", "-v", "-r", newest + ":" + oldest}, target, 0)
 }
 
 // log runs svn log with args (which must include --xml -v) on target and

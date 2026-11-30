@@ -52,7 +52,8 @@ work first, then everything else.
   conflict an update causes is pointed out. **Check server** shows what an
   update would bring in without changing anything (`svn status -u`).
 - **History**: the log of the working copy's URL, or of one file (History,
-  next to Blame). Search it by message, author or changed path. Click a
+  next to Blame). Search it by message, author or changed path; TrunkLine
+  keeps a copy of the log, so searching a big history is quick. Click a
   revision to see its message and files, and a file to see what that revision
   changed in it. **Undo this commit** takes a revision's changes back out, as
   local changes to check and commit. **Tag this revision…** makes a tag (a
@@ -255,8 +256,8 @@ What's next, roughly in order:
 - **Right-click in your file manager**: Commit, Update, Log, Blame, Lock and
   more from a TrunkLine menu in Nautilus, Dolphin, Nemo, Caja, Thunar and
   PCManFM-Qt, with svn status on files where the file manager allows it.
-- **Big repositories**: fast history and search over hundreds of thousands
-  of revisions, and quick status in very large working copies.
+- **Big repositories**: a revision graph over the whole history (it shows
+  the last 300 commits today), and quick status in very large working copies.
 - **TortoiseSVN's project settings**: issue-tracker links in History
   (`bugtraq:` properties) and commit message templates and rules (`tsvn:`
   properties), so teams can switch without changing their repositories.

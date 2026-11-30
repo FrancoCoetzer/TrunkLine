@@ -6,6 +6,7 @@ package main
 import (
 	"os"
 	"path/filepath"
+	"strings"
 
 	"trunkline/internal/config"
 	"trunkline/internal/svn"
@@ -108,11 +109,32 @@ func (a *App) Log(target string, from, limit int, search string) ([]svn.LogEntry
 	if host == "" {
 		host = a.wcHost(target)
 	}
-	entries, err := c.LogSearch(a.ctx, a.opts(host), target, from, limit, search)
+	var entries []svn.LogEntry
+	if a.logs != nil && isURL(target) && svn.NewLogMatcher(search) != nil {
+		// A search of a repository folder: from the saved log (internal/logcache).
+		entries, err = a.logs.Search(logSource{c, a, a.opts(host)}, target, from, limit, search)
+	} else {
+		entries, err = c.LogSearch(a.ctx, a.opts(host), target, from, limit, search)
+	}
 	if entries == nil {
 		entries = []svn.LogEntry{}
 	}
 	return entries, a.wrap(err, host)
+}
+
+// isURL tells a repository URL from a working copy path.
+func isURL(target string) bool { return strings.Contains(target, "://") }
+
+// logSource is what the log cache asks svn, with one host's login.
+type logSource struct {
+	c *svn.Client
+	a *App
+	o svn.Opts
+}
+
+func (s logSource) Info(target string) (*svn.Info, error) { return s.c.Info(s.a.ctx, s.o, target) }
+func (s logSource) LogRange(target, newest, oldest string) ([]svn.LogEntry, error) {
+	return s.c.LogRange(s.a.ctx, s.o, target, newest, oldest)
 }
 
 // RevisionDiff is what revision rev changed under target (a repository URL).

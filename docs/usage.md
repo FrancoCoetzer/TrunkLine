@@ -115,6 +115,13 @@ marked in Changes.
 
 - **History** (Ctrl+2) is the log of the working copy. Search it by message,
   author or changed path; **Load more** goes further back.
+- The first search of a folder's history saves a copy of its log on your
+  computer, so later searches only ask the server for the revisions since
+  and answer at once (tried on a local repository of 100,000 revisions; not
+  yet against a real server far away, so reports are welcome). The copy is
+  fetched again in full once a week, so edited log messages show up. It
+  lives in `~/.cache/trunkline/log` (Windows: `%LocalAppData%\trunkline\log`;
+  the Flatpak and snap keep their own cache folder); deleting it is safe.
 - Click a revision to see its message and files; click a file to see what
   that revision changed in it.
 - On a revision: **Undo this commit** takes its changes back out as local

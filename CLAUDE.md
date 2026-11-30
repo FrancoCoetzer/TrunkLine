@@ -127,6 +127,15 @@ rebuild after editing `frontend/dist`.
   its copy source (copyFrom@copyRev) when the revision added it as a copy. `.diff div` styles text lines, so the image view resets
   it (`.diff .imgdiff div`).
 
+- **History's search** (`internal/logcache`): a search of a repository URL
+  is answered from a saved copy of that folder's log (svn log -v, one file
+  per repository UUID and path in the user's cache folder), brought up to
+  date with `svn log -r HEAD:<newest saved>` first. `svn.LogMatcher`
+  searches it the way `svn log --search` does (pattern anywhere in the
+  author, svn:date, message, changed paths and copy sources; case-folded,
+  accents ignored); `TestLogMatcherMatchesSvn` compares the two, so change
+  them together. Working copy paths and plain paging still go to svn.
+
 - **Updates** (`internal/update`): releases come from GitHub (`update.Repo`).
   An update is only installed after its SHA-256 matches the release's
   `SHA256SUMS`; keep that check. The asset names in `AssetName` (per install
