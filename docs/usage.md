@@ -75,8 +75,9 @@ between before and after), **Onion skin** (after over before, as
 see-through as you like) or **Difference** (the pixels that changed, in
 magenta, with a count). Each side shows its size in pixels and bytes, and
 the view you pick is kept for the next picture. An SVG also has a **Text
-diff** button. The same works in **Compare**; a revision in **History**
-still shows the text diff for now.
+diff** button. The same works in **Compare**, and for a picture you pick
+in a revision in **History** (before and after that revision; a renamed
+picture is compared with the one it was copied from).
 
 Things TrunkLine does for you so you don't have to think about them:
 

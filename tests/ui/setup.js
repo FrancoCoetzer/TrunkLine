@@ -70,6 +70,16 @@ function fixture(dir) {
   svn(["commit", "-q", "-m", "Limit the speed; faster PWM"], wc);
   write(path.join(wc, "art/logo.bmp"), logo(1)); // trunk only: Compare with the branch shows it
   svn(["commit", "-q", "-m", "Move the logo's box"], wc);
+  // Outside trunk/branches/tags (so the other tests don't see it): a
+  // picture renamed and changed in one commit, then deleted.
+  const art = path.join(dir, "old-art");
+  svn(["copy", "-m", "Keep the old art", url + "/trunk/art", url + "/old-art"]);
+  svn(["checkout", "-q", url + "/old-art", art]);
+  svn(["move", "-q", "logo.bmp", "brand.bmp"], art);
+  write(path.join(art, "brand.bmp"), logo(2));
+  svn(["commit", "-q", "-m", "Rename the logo to brand"], art);
+  svn(["delete", "-q", "brand.bmp"], art);
+  svn(["commit", "-q", "-m", "Drop the brand picture"], art);
   svn(["update", "-q"], wc);
   // Local changes.
   write(path.join(wc, "src/motor.c"), "#include \"motor.h\"\n#include \"encoder.h\"\n\nvoid motor_init(void) {\n  pwm_setup(25000);\n}\n");

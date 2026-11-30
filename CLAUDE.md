@@ -123,7 +123,8 @@ rebuild after editing `frontend/dist`.
   from the AssetServer's Handler (`/tl-image?...`), never as base64 through
   the bridge. It serves only from working copies in the list (and paths
   inside them) or a repository URL at a revision, and sends a CSP so an SVG's
-  scripts can't run. `.diff div` styles text lines, so the image view resets
+  scripts can't run. In History, a picture's before is the path at rev-1, or
+  its copy source (copyFrom@copyRev) when the revision added it as a copy. `.diff div` styles text lines, so the image view resets
   it (`.diff .imgdiff div`).
 
 - **Updates** (`internal/update`): releases come from GitHub (`update.Repo`).

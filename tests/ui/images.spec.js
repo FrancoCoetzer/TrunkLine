@@ -61,5 +61,50 @@ for (const theme of ["light", "dark"]) {
       await expect(view.locator("[data-changed]")).toContainText("pixels differ");
       await shot(page, info, theme + "-image-compare");
     });
+
+    test("history shows a picture before and after a revision", async ({ page }, info) => {
+      await page.getByRole("tab", { name: "History" }).click();
+      await page.locator("#log").getByText("Move the logo's box").click();
+      await page.locator("#revDetail .paths").getByText("art/logo.bmp").click();
+      const view = page.locator("#revDiff .imgdiff");
+      await expect(view).toContainText("Before 120×80");
+      await view.getByRole("button", { name: "Difference" }).click();
+      await expect(view.locator("[data-changed]")).toContainText("pixels differ");
+      await shot(page, info, theme + "-image-history");
+    });
+
+    test("history: a renamed picture, then a deleted one", async ({ page }) => {
+      await page.evaluate(() => {
+        state.historyFile = { url: state.info.repoRoot + "/old-art", label: "old-art" };
+        state.log = [];
+        setTab("history");
+        return loadLog(true);
+      });
+      await page.locator("#log").getByText("Rename the logo to brand").click();
+      await page.locator("#revDetail .paths").getByText("art/brand.bmp").click();
+      // Before: the logo it was copied from; after: the renamed one, changed.
+      const view = page.locator("#revDiff .imgdiff");
+      await expect(view).toContainText("Before 120×80");
+      await view.getByRole("button", { name: "Difference" }).click();
+      expect(Number(await view.locator("[data-changed]").getAttribute("data-changed"))).toBeGreaterThan(1000);
+      await page.locator("#log").getByText("Drop the brand picture").click();
+      await page.locator("#revDetail .paths").getByText("art/brand.bmp").click();
+      await expect(page.locator("#revDiff .imgdiff")).toContainText(/Deleted picture|deleted/i);
+      await expect(page.locator("#revDiff .imgdiff img")).toHaveCount(1);
+    });
+
+    test("history: a picture a revision added, then a text file", async ({ page }) => {
+      await page.getByRole("tab", { name: "History" }).click();
+      await page.locator("#log").getByText("Motor driver: first version").click();
+      const paths = page.locator("#revDetail .paths");
+      await paths.getByText("art/logo.bmp").click();
+      await expect(page.locator("#revDiff .imgdiff")).toContainText("New picture: 120×80");
+      await paths.getByText("art/icon.svg").click();
+      await page.locator("#revDiff").getByRole("button", { name: "Text diff" }).click();
+      await expect(page.locator("#revDiff")).toContainText('fill="#e0a030"');
+      await paths.getByText(/\.c$/).first().click();
+      await expect(page.locator("#revDiff .imgdiff")).toHaveCount(0);
+      await expect(page.locator("#revDiff .add").first()).toBeVisible();
+    });
   });
 }

@@ -168,7 +168,7 @@ async function loadLog(fresh) {
     const entries = await call("Log", url, from, search ? SEARCH_LIMIT : LOG_PAGE, search);
     if (!state.info || logTarget() !== url || state.logSearch !== search) return;
     state.log = fresh ? entries : state.log.concat(entries);
-    if (fresh) { state.logRev = null; $("revDetail").hidden = true; $("revDiff").replaceChildren(); }
+    if (fresh) { state.logRev = null; $("revDetail").hidden = true; revDiffNote(null); }
     renderLog();
     $("moreLog").hidden = search ? true : entries.length < LOG_PAGE;
     showLogStatus(search ? (entries.length >= SEARCH_LIMIT ? `The newest ${SEARCH_LIMIT} matches for "${search}"`
@@ -232,6 +232,28 @@ function renderLog() {
   rovingRows(tb, hadFocus);
 }
 
+// revDiffNote clears the revision's diff area, with a note (or nothing for
+// null); a picture still loading there doesn't replace it.
+function revDiffNote(text) {
+  const d = $("revDiff");
+  d._imgToken = null;
+  forgetImages(d);
+  d._diffText = undefined;
+  d.replaceChildren(...(text === null ? [] : [el("div", { class: "placeholder" }, text)]));
+}
+
+// revisionImages is a picture a revision changed, as the image diff's before
+// and after (js/images.js): the file before the revision (or the file it was
+// copied from) and after it. null for a side that doesn't exist.
+function revisionImages(root, p, rev) {
+  const rel = s => s.replace(/^\/+/, "");
+  let before = null;
+  if (p.action === "A") { if (p.copyFrom) before = repoImageURL(root, rel(p.copyFrom), p.copyRev); }
+  else before = repoImageURL(root, rel(p.path), rev - 1);
+  const after = p.action === "D" ? null : repoImageURL(root, rel(p.path), rev);
+  return { before, after };
+}
+
 function showRevision(e) {
   state.logRev = e.revision;
   renderLog();
@@ -239,13 +261,20 @@ function showRevision(e) {
   const d = $("revDetail");
   d.hidden = false;
   const paths = el("div", { class: "paths" });
-  const pick = (div, url, rev) => {
+  const pick = (div, url, rev, p) => {
     for (const x of paths.children) x.classList.remove("sel");
     if (div) div.classList.add("sel");
-    $("revDiff").replaceChildren(el("div", { class: "placeholder" }, "Loading…"));
-    call("RevisionDiff", url, rev)
-      .then(t => { if (state.logRev === rev) renderDiff($("revDiff"), t); })
-      .catch(err => $("revDiff").replaceChildren(el("div", { class: "placeholder" }, parseErr(err).message)));
+    const text = () => call("RevisionDiff", url, rev);
+    // A changed picture shows as pictures, before and after this revision.
+    if (p && isImageFile(p.path)) {
+      const { before, after } = revisionImages(root, p, rev);
+      return renderImageDiff($("revDiff"), before, after, /\.svg$/i.test(p.path) ? text : null);
+    }
+    revDiffNote("Loading…");
+    const token = $("revDiff")._imgToken = {};
+    text()
+      .then(t => { if (state.logRev === rev && $("revDiff")._imgToken === token) renderDiff($("revDiff"), t); })
+      .catch(err => { if ($("revDiff")._imgToken === token) revDiffNote(parseErr(err).message); });
   };
   for (const p of e.paths) {
     // A deleted path only exists in the revision before.
@@ -253,7 +282,7 @@ function showRevision(e) {
     const div = el("div", {},
       el("span", { class: "st st-" + ({ A: "added", D: "deleted", M: "modified", R: "replaced" }[p.action] || "") }, p.action),
       " " + p.path + (p.copyFrom ? `  (from ${p.copyFrom}@${p.copyRev})` : ""));
-    if (p.kind !== "dir") div.onclick = () => pick(div, root + encodePath(p.path) + "@" + peg, e.revision);
+    if (p.kind !== "dir") div.onclick = () => pick(div, root + encodePath(p.path) + "@" + peg, e.revision, p);
     else div.classList.add("muted");
     paths.append(div);
   }
@@ -272,5 +301,5 @@ function showRevision(e) {
       el("button", { class: "danger", title: "Take this commit's changes back out of your working copy, to review and commit",
         onclick: () => flow(() => undoRevision(e)) }, "Undo this commit")),
     paths);
-  $("revDiff").replaceChildren(el("div", { class: "placeholder" }, "Pick a file to see what this revision changed in it."));
+  revDiffNote("Pick a file to see what this revision changed in it.");
 }

@@ -70,7 +70,7 @@ work first, then everything else.
   next to each other with line numbers, everywhere diffs are shown.
 - **Image diffs**: a changed picture (PNG, JPEG, GIF, WebP, SVG, BMP) shows
   side by side, with a swipe, as onion skin, or with the changed pixels
-  highlighted, in Changes and Compare. For teams with art, designs and other
+  highlighted, in Changes, Compare and History. For teams with art, designs and other
   binary assets.
 - **Branches**: the Branches tab lists trunk, branches and tags with their
   last change, and the header shows which one you're on. Switch between them
