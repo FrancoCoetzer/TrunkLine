@@ -59,6 +59,14 @@ func TestLogMatcherMatchesSvn(t *testing.T) {
 		"T", "Z", "2026", "*T*Z", ":", "-", "trunk/d03", "/branches/copy", "ctrl [v2]", "résumé", "resume dir",
 		"*", "**", "?", "nothing at all",
 	} {
+		// svn.exe takes its arguments in Windows' ANSI code page: characters
+		// outside it are refused (E721113) or quietly changed (Ω to ?, which
+		// matches everything), depending on the build. svn can't be the
+		// yardstick for those there; Linux checks them.
+		if runtime.GOOS == "windows" && !isASCII([]byte(q)) {
+			t.Logf("not compared on Windows: %q", q)
+			continue
+		}
 		want, err := c.LogSearch(ctx, Opts{}, root, 0, MaxSearchResults, q)
 		if err != nil {
 			// svn.exe can't take some patterns as arguments: it reads them in
