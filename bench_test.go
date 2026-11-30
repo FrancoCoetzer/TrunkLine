@@ -133,9 +133,13 @@ func writeDump(w io.Writer, revs, files int) error {
 func benchRepo(t *testing.T, dir string, revs, files int) string {
 	repo := filepath.Join(dir, "repo")
 	url := svn.FileURL(repo) + "/trunk"
-	if _, err := os.Stat(filepath.Join(dir, "ready")); err == nil {
-		t.Logf("reusing %s", repo)
-		return url
+	// "loaded": the repository is complete (it can be copied to another
+	// machine with this file); "ready": the checkout is done too.
+	for _, mark := range []string{"loaded", "ready"} {
+		if _, err := os.Stat(filepath.Join(dir, mark)); err == nil {
+			t.Logf("reusing %s", repo)
+			return url
+		}
 	}
 	_ = os.RemoveAll(dir)
 	if err := os.MkdirAll(dir, 0o755); err != nil {
@@ -161,6 +165,9 @@ func benchRepo(t *testing.T, dir string, revs, files int) string {
 		t.Fatalf("svnadmin load: %v %v\n%s", err, werr, stderr.String())
 	}
 	t.Logf("made the repository (%d revisions, %d files) in %s", revs, files, time.Since(began).Round(time.Second))
+	if err := os.WriteFile(filepath.Join(dir, "loaded"), nil, 0o644); err != nil {
+		t.Fatal(err)
+	}
 	return url
 }
 
