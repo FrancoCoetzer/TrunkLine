@@ -30,7 +30,7 @@ async function openWorkingCopy(page, theme = "light") {
     applyLook();
     await openWc(wc);
   }, [wc, theme]);
-  await expect(page.locator("#changeCount")).toContainText("change");
+  await expect(page.locator("#changeCount")).toContainText("ticked");
   return wc;
 }
 

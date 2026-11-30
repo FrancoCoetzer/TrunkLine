@@ -13,9 +13,13 @@ async function openWc(path) {
     state.log = [];
     state.logRev = null;
     state.incoming = false;
+    state.incomingN = null;
+    state.info = null;
+    state.changes = [];
     state.shownPaths = null;
     clearBanner();
     setIncoming(0);
+    state.incomingN = null; // not asked yet
     setTimeout(checkIncoming, 1500);
     state.locks = [];
     state.lockChecked = new Set();
@@ -37,15 +41,13 @@ async function openWc(path) {
     $("changeCount").textContent = "";
     for (const id of ["log", "branches", "locks", "revDiff"]) $(id).replaceChildren();
     $("revDetail").hidden = true;
-    $("wcIncoming").hidden = true;
   }
   state.view = { type: "wc", path };
   store("last", JSON.stringify(state.view));
   const wc = state.wcs.find(w => w.path === path);
   $("wcName").textContent = wc ? wc.name : path;
-  $("wcUrl").textContent = wc ? wc.url : "";
-  $("wcRev").textContent = "";
-  $("wcIncoming").hidden = true;
+  $("wcName").title = path;
+  renderWcStatus();
   renderSidebar();
   showView("wc");
   setTab(currentTab());
@@ -59,17 +61,16 @@ async function refreshWc(remote) {
     const [info, st] = await Promise.all([call("Info", path), call("Status", path, remote)]);
     if (!state.view || state.view.path !== path) return;
     state.info = info;
+    // The URL only when the branch chip can't say where this is (a layout without trunk/branches/tags).
     $("wcUrl").textContent = readable(info.relativeUrl || info.url);
-    showBranchChip(info.relativeUrl || "");
     $("wcUrl").title = info.url;
-    $("wcRev").textContent = "r" + info.revision;
+    $("wcUrl").hidden = !!branchOf(info.relativeUrl || "");
+    showBranchChip(info.relativeUrl || "");
+    $("wcBranch").title += "\n" + info.url;
     state.changes = st.changes;
     if (remote) {
       state.incoming = true;
-      const n = st.changes.filter(c => c.repoItem).length;
-      setIncoming(n);
-      $("wcIncoming").textContent = n ? `${n} incoming (HEAD r${st.head})` : `up to date with r${st.head}`;
-      $("wcIncoming").hidden = false;
+      setIncoming(st.changes.filter(c => c.repoItem).length);
     }
     renderChanges();
     updateRenameHint();
@@ -98,6 +99,45 @@ function localChange(ch) {
   return ch.item !== "normal" && ch.item !== "external" && ch.item !== "none" || ch.props === "modified" || ch.props === "conflicted" || ch.treeConflict;
 }
 
+function isConflict(c) {
+  return c.item === "conflicted" || c.props === "conflicted" || c.treeConflict;
+}
+
+const plural = (n, one, many = one + "s") => `${n.toLocaleString()} ${n === 1 ? one : many}`;
+
+// renderWcStatus is the line next to the working copy's name: where it
+// stands in svn's usual cycle (update, change, commit) and what comes next.
+// Conflicts first (nothing can be committed until they're resolved), then
+// changes on the server (update before committing), then your own changes.
+function renderWcStatus() {
+  const s = $("wcStatus");
+  if (!state.info) { s.textContent = ""; s.className = "wcstatus"; return; }
+  const ch = state.changes || [];
+  const conflicts = ch.filter(isConflict).length;
+  const local = ch.filter(c => localChange(c) && c.item !== "unversioned" && !isConflict(c)).length;
+  const fresh = ch.filter(c => c.item === "unversioned").length;
+  const n = state.incomingN;
+  const at = `r${state.info.revision}`;
+  let text, cls;
+  if (conflicts) {
+    text = `${plural(conflicts, "conflict")}: resolve ${conflicts === 1 ? "it" : "them"} before you commit`;
+    cls = "err";
+  } else if (n) {
+    text = `${plural(n, "file")} changed on the server: ${local ? "update before you commit" : "update to get them"}`;
+    cls = "warn";
+  } else if (local || fresh) {
+    text = [local && plural(local, "change") + " to commit", fresh && plural(fresh, "new file")].filter(Boolean).join(", ");
+    cls = "local";
+  } else {
+    text = n === 0 ? "Up to date" : "No changes";
+    cls = n === 0 ? "ok" : "";
+  }
+  s.textContent = `${text} · ${at}`;
+  s.title = `Your working copy was last updated to revision ${state.info.revision}` +
+    (n === null ? "" : n ? `; the server has newer changes to ${plural(n, "file")}` : "; the server has nothing newer");
+  s.className = "wcstatus " + cls;
+}
+
 function visibleChanges() {
   const showUnv = $("showUnversioned").checked;
   return state.changes.filter(c => showUnv || c.item !== "unversioned");
@@ -119,21 +159,49 @@ function renderChanges() {
   for (const p of state.checked) if (!paths.has(p)) state.checked.delete(p);
 
   const tb = $("changes");
+  // The buttons that live in group headings go back to their shelf before the rows are made again.
+  $("parked").append($("resolveBox"), $("addBtn"), $("ignoreBtn"));
   tb.replaceChildren();
   // New rows flash briefly: a few new files stand out; thousands (a big
   // refactor, a first listing) would only be noise, and slow.
   const flash = before && rows.filter(c => !before.has(c.path)).length <= MAX_FLASH ? before : null;
-  // Files in changelists come after the others, under a heading per changelist.
-  const lists = [...new Set(rows.map(c => c.changelist).filter(Boolean))].sort((a, b) => a.localeCompare(b));
-  const groups = lists.length ? [["", rows.filter(c => !c.changelist)], ...lists.map(n => [n, rows.filter(c => c.changelist === n)])] : [["", rows]];
+
+  // The groups, in the order svn's work goes: conflicts to resolve; your
+  // changes (by changelist) to commit; new files to add or ignore; and what
+  // changed on the server, which an update brings.
+  const conflicts = state.changes.filter(isConflict);
+  const mine = state.changes.filter(c => localChange(c) && c.item !== "unversioned" && !isConflict(c));
+  const fresh = state.changes.filter(c => c.item === "unversioned");
+  const remote = state.changes.filter(c => !localChange(c));
+  const lists = [...new Set(mine.map(c => c.changelist).filter(Boolean))].sort((a, b) => a.localeCompare(b));
   const items = [];
-  for (const [name, members] of groups) {
-    if (lists.length && members.length) items.push(() => groupRow(name, members));
-    for (const ch of members) items.push(() => changeRow(ch, flash, lists.length > 0));
+  const group = (members, head) => {
+    if (!members.length) return;
+    items.push(() => groupRow(members, head));
+    for (const ch of members) items.push(() => changeRow(ch, flash, true));
+  };
+  group(conflicts, { key: "conflicts", cls: "conflicts", title: "Conflicts",
+    hint: "Fix each one (Merge… helps), then mark it resolved", extras: [$("resolveBox")] });
+  if (mine.length) {
+    group(mine.filter(c => !c.changelist), { key: "changes", title: lists.length ? "Not in a changelist" : "Changes",
+      hint: lists.length ? "" : "Ticked ones go in the commit" });
+    for (const n of lists) group(mine.filter(c => c.changelist === n), { key: "changelist:" + n, changelist: n });
   }
-  if (!rows.length) tb.append(el("tr", {}, el("td", { colspan: 4, class: "placeholder" }, "No local changes")));
+  if (fresh.length && $("showUnversioned").checked) {
+    group(fresh, { key: "new", title: "New files", hint: "Not in svn yet",
+      extras: [$("addBtn"), $("ignoreBtn"), hideNewButton("Hide")] });
+  } else if (fresh.length) {
+    items.push(() => groupRow([], { key: "new", title: "New files", count: fresh.length, hint: "hidden", extras: [hideNewButton("Show")] }));
+  }
+  group(remote, { key: "remote", title: "On the server", hint: "Changed since your last update: Update brings them", tick: false });
+  if (!items.length) tb.append(el("tr", {}, el("td", { colspan: 4, class: "placeholder" }, "No local changes")));
   appendRows(tb, items, 0, hadFocus);
   afterChanges();
+}
+
+function hideNewButton(label) {
+  return el("button", { type: "button", class: "ghost", title: "Show or hide files svn doesn't know yet (View menu)",
+    onclick: e => { e.stopPropagation(); $("showUnversioned").click(); } }, label);
 }
 
 const MAX_FLASH = 50;    // more new rows than this: none flash
@@ -170,42 +238,52 @@ function appendRows(tb, items, from, refocus, all = false) {
   rovingRows(tb, refocus);
 }
 
-// groupRow is the heading of a changelist in the Changes list (name "": the
-// files in none), with a box that ticks the whole group.
-function groupRow(name, members) {
+// groupRow is a heading in the Changes list: its title, a box that ticks the
+// whole group, a hint saying what the group is for, and its buttons.
+// head: {key, title, hint, cls, extras, tick, count, changelist}.
+function groupRow(members, head) {
   const can = members.filter(localChange);
-  const box = el("input", { type: "checkbox", disabled: !can.length, "aria-label": "Include every file " + (name ? "in changelist " + name : "not in a changelist") });
-  box.checked = can.length > 0 && can.every(c => state.checked.has(c.path));
-  box.indeterminate = !box.checked && can.some(c => state.checked.has(c.path));
-  box.onclick = e => {
-    e.stopPropagation();
-    for (const c of can) if (box.checked) state.checked.add(c.path); else state.checked.delete(c.path);
-    renderChanges();
-  };
-  box._sync = () => {
-    box.checked = can.length > 0 && can.every(c => state.checked.has(c.path));
+  const name = head.changelist;
+  const tick = head.tick !== false && can.length > 0;
+  const box = tick ? el("input", { type: "checkbox", "aria-label": "Include every file in " + (name ? "changelist " + name : head.title) }) : null;
+  const sync = () => {
+    if (!box) return;
+    box.checked = can.every(c => state.checked.has(c.path));
     box.indeterminate = !box.checked && can.some(c => state.checked.has(c.path));
   };
-  const n = members.length === 1 ? "1 file" : members.length + " files";
-  const cells = [el("td", {}, box), el("td", { colspan: 3 },
-    name ? el("span", { class: "clname" }, name) : el("span", {}, "Not in a changelist"), name ? n : "")];
+  sync();
+  if (box) {
+    box.onclick = e => {
+      e.stopPropagation();
+      for (const c of can) if (box.checked) state.checked.add(c.path); else state.checked.delete(c.path);
+      renderChanges();
+    };
+  }
+  const n = head.count ?? members.length;
+  const extras = [...(head.extras || [])];
   if (name) {
-    cells[1].append(el("button", {
+    extras.push(el("button", {
       type: "button", class: "ghost", title: "Take every file out of this changelist (the changes stay)",
       onclick: e => { e.stopPropagation(); setChangelist(members, ""); },
     }, "Ungroup"));
   }
-  const tr = el("tr", { class: "group" }, ...cells);
-  tr._sync = box._sync;
-  tr.dataset.key = "changelist:" + name;
-  tr._space = () => box.click();
+  const tr = el("tr", { class: "group " + (head.cls || "") },
+    el("td", {}, box || ""),
+    el("td", { colspan: 3 }, el("div", { class: "sechead" },
+      name ? el("span", { class: "clname", title: "A changelist: commit it on its own by ticking only it" }, name) : el("span", { class: "sectitle" }, head.title),
+      el("span", { class: "muted" }, String(n)),
+      head.hint ? el("span", { class: "hint" }, head.hint) : null,
+      extras.length ? el("span", { class: "secbtns" }, ...extras) : null)));
+  tr._sync = sync;
+  tr.dataset.key = "group:" + head.key;
+  if (box) tr._space = () => box.click();
   return tr;
 }
 
 function changeRow(ch, before, grouped) {
   const si = stInfo(ch);
   const can = localChange(ch);
-  const box = el("input", { type: "checkbox", disabled: !can, "aria-label": "Include " + ch.path });
+  const box = el("input", { type: "checkbox", disabled: !can, hidden: !can, "aria-label": "Include " + ch.path });
   box.checked = can && state.checked.has(ch.path);
   box.onclick = e => {
     e.stopPropagation();
@@ -240,8 +318,17 @@ function afterChanges() {
   if (state.banner && state.banner.kind === "conflict" && !state.changes.some(c => c.item === "conflicted" || c.props === "conflicted" || c.treeConflict)) clearBanner();
   if (state.banner && !state.changes.some(c => localChange(c) && c.item !== "unversioned")) clearBanner();
   const local = state.changes.filter(localChange).length;
-  $("changeCount").textContent = local === 1 ? "1 change" : local + " changes";
+  $("changeCount").textContent = `${checkedChanges().length.toLocaleString()} of ${local.toLocaleString()} ticked`;
   updateChangeButtons();
+  renderWcStatus();
+}
+
+// newFiles: what the New files group's Add and Ignore act on: the ticked
+// new files, or all of them when none is ticked.
+function newFiles() {
+  const fresh = state.changes.filter(c => c.item === "unversioned");
+  const ticked = fresh.filter(c => state.checked.has(c.path));
+  return ticked.length ? ticked : fresh;
 }
 
 function checkedChanges() {
@@ -253,12 +340,20 @@ function updateChangeButtons() {
   const rows = visibleChanges().filter(localChange);
   $("selAll").checked = rows.length > 0 && rows.every(c => state.checked.has(c.path));
   for (const tr of $("changes").querySelectorAll(":scope > tr.group")) tr._sync();
-  $("commitBtn").disabled = !sel.length;
+  const blocked = sel.some(isConflict);
+  $("commitBtn").disabled = !sel.length || blocked;
+  $("changeCount").textContent = `${sel.length.toLocaleString()} of ${state.changes.filter(localChange).length.toLocaleString()} ticked`;
+  $("commitBtn").textContent = sel.length ? "Commit " + plural(sel.length, "change") : "Commit";
+  const b = branchOf(state.info ? state.info.relativeUrl || "" : "");
+  $("commitTo").textContent = blocked ? "Resolve the conflicts first" : sel.length && b ? (b.kind === "trunk" ? "to trunk" : `to ${b.kind} ${b.name}`) : sel.length ? "" : "Tick the changes to commit";
   $("revertBtn").disabled = !sel.some(c => c.item !== "unversioned");
-  $("addBtn").disabled = !sel.some(c => c.item === "unversioned");
-  $("ignoreBtn").disabled = !sel.some(c => c.item === "unversioned");
+  const fresh = newFiles();
+  const tickedNew = fresh.filter(c => state.checked.has(c.path)).length;
+  $("addBtn").textContent = tickedNew ? "Add " + tickedNew : "Add all";
+  $("addBtn").disabled = !fresh.length;
+  $("ignoreBtn").disabled = !fresh.length;
   $("changelistBtn").disabled = !sel.some(canChangelist);
-  $("resolveBox").hidden = !state.changes.some(c => c.item === "conflicted" || c.props === "conflicted" || c.treeConflict);
+  $("resolveBox").hidden = !state.changes.some(isConflict);
   $("keepLocksBox").hidden = !sel.some(c => c.lockState === "mine");
 }
 

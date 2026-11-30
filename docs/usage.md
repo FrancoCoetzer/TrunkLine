@@ -59,16 +59,23 @@ trust it.
 
 ## The everyday loop
 
-Most days you only need the **Changes** tab and two buttons.
+Most days you only need the **Changes** tab and two buttons. The line next
+to the working copy's name says where you are and what comes next: "2 files
+changed on the server: update before you commit", "3 changes to commit",
+"1 conflict: resolve it before you commit" or "Up to date".
 
 1. **Update** (top right) brings in what others committed. The button shows
-   how many files changed on the server, checked in the background, so you
-   know when it's worth pressing.
+   how many files changed on the server, checked in the background, and
+   lights up when it's worth pressing.
 2. **Edit** your files in your usual editor. TrunkLine notices.
-3. **Changes** lists what you changed. Click a file (or move with ↑ ↓) to
-   see its diff on the right.
+3. **Changes** lists what you changed, in groups: **Conflicts** first (if
+   an update left any), then **Changes**, your **changelists**, **New
+   files** svn doesn't know yet, and **On the server** (after **Check the
+   server for changes**). Click a file (or move with ↑ ↓) to see its diff on
+   the right.
 4. **Tick** what to commit (Space ticks the selected file), type a message
-   and press **Commit** or **Ctrl+Enter**.
+   and press **Commit** or **Ctrl+Enter**. The button says how much goes in
+   and where: "Commit 3 changes to trunk".
 
 A changed **picture** (PNG, JPEG, GIF, WebP, SVG, BMP) shows as pictures
 rather than a text diff: **Side by side**, **Swipe** (drag the divider
@@ -83,15 +90,19 @@ picture is compared with the one it was copied from).
 Things TrunkLine does for you so you don't have to think about them:
 
 - New files you tick are added, and files you deleted from disk are deleted
-  in the repository, as part of the commit.
+  in the repository, as part of the commit. **Add all** in the New files
+  heading adds them without committing (the ticked ones, if you ticked some).
 - A file you renamed in your file manager shows up as a missing file plus a
   new one; **Record as renames** keeps its history.
-- Files you never want to commit (build output, logs): select one and press
-  **Ignore…** to ignore it by name or by extension, here or in subfolders.
+- Files you never want to commit (build output, logs): **Ignore…** in the
+  New files heading ignores them (the ticked ones, or all) by name or by
+  extension, here or in subfolders.
 - A file that still has conflict markers (`<<<<<<<`) can't be committed or
   marked resolved by accident.
+- Conflicts wait in their own group at the top, with the choices to resolve
+  them; Commit stays off while a ticked file is in conflict.
 
-Undo before committing: tick files and press **Revert**.
+Undo before committing: tick files and press **Revert…** (above the list).
 
 ## When you need more
 
@@ -179,8 +190,8 @@ be merged afterwards. Lock it first.
 - **Changelist…**: group changed files under a name ("login fix") to commit
   them apart from your other work. Each group gets a heading in Changes whose
   box ticks the whole group.
-- **Show unversioned files** (View menu, or the box above the list) hides or
-  shows files svn doesn't know about.
+- **Show unversioned files** (View menu, or **Hide** / **Show** in the New
+  files heading) hides or shows files svn doesn't know about.
 - **Rename** (above the diff) or **Rename or move a file or folder…** (⋯)
   moves it with its history.
 

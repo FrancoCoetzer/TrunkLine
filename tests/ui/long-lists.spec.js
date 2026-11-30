@@ -15,10 +15,10 @@ test("10,000 changes", async ({ page }) => {
   });
   expect(ms).toBeLessThan(500); // was 1.4 s, drawing them all
   const rows = page.locator("#changes > tr");
-  expect(await rows.count()).toBe(501); // 500 and "9,500 more…"
-  await expect(page.locator("#changes tr.more")).toHaveText("9,500 more… Show all");
+  expect(await rows.count()).toBe(501); // the "Changes" heading, 499 files and "9,501 more…"
+  await expect(page.locator("#changes tr.more")).toHaveText("9,501 more… Show all");
   await expect(page.locator("#changes tr.fresh")).toHaveCount(0); // thousands new: no flash
-  await expect(page.locator("#changeCount")).toHaveText("10000 changes");
+  await expect(page.locator("#changeCount")).toHaveText("10,000 of 10,000 ticked");
 
   // All ticks every one, drawn or not.
   await page.locator("#selAll").check();
@@ -35,7 +35,7 @@ test("10,000 changes", async ({ page }) => {
     return i;
   });
   expect(steps).toBeGreaterThanOrEqual(19);
-  expect(await rows.count()).toBe(10000);
+  expect(await rows.count()).toBe(10001); // and the heading
   await expect(page.locator("#changes tr.more")).toHaveCount(0);
   await expect(page.locator("#changes > tr").last()).toContainText("gen/d99/f9999.c");
   await expect(page.locator("#changes > tr").last().locator("input")).toBeChecked();
@@ -43,7 +43,7 @@ test("10,000 changes", async ({ page }) => {
   // Show all draws the rest at once.
   await page.evaluate(() => { $("changes").closest(".scroll").scrollTop = 0; renderChanges(); });
   await page.locator("#changes tr.more").getByRole("button", { name: "Show all" }).click();
-  expect(await rows.count()).toBe(10000);
+  expect(await rows.count()).toBe(10001);
 
   // A few new files do flash.
   await page.evaluate(() => {

@@ -80,13 +80,13 @@ $("revertBtn").onclick = async () => {
 };
 
 $("addBtn").onclick = () => busy($("addBtn"), async () => {
-  const sel = checkedChanges().filter(c => c.item === "unversioned");
+  const sel = newFiles();
   await call("Add", state.view.path, sel.map(c => c.path));
   await refreshWc(false);
 });
 
 $("ignoreBtn").onclick = async () => {
-  const sel = checkedChanges().filter(c => c.item === "unversioned");
+  const sel = newFiles();
   if (!sel.length) return;
   const names = sel.map(c => c.path.split("/").pop());
   const exts = [...new Set(names.map(n => (n.lastIndexOf(".") > 0 ? n.slice(n.lastIndexOf(".")) : "")))];

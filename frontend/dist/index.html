@@ -125,7 +125,29 @@
   a.issue { color: var(--cyan); }
   .commit .row { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
   /* Revert throws work away: kept apart from Commit, at the far end */
-  .commit .row #revertBtn { order: 99; margin-left: auto; }
+  /* The status line: where the working copy stands in the update → change → commit cycle */
+  .wcstatus { display: inline-flex; align-items: center; gap: 6px; color: var(--ink-dim); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .wcstatus::before { content: ""; flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--ink-dim); }
+  .wcstatus.ok::before { background: var(--green); }
+  .wcstatus.warn { color: var(--accent); } .wcstatus.warn::before { background: var(--accent); }
+  .wcstatus.err { color: var(--red); } .wcstatus.err::before { background: var(--red); }
+  .wcstatus.local::before { background: var(--cyan); }
+  .wcstatus:empty { display: none; }
+  /* Group headings in the Changes list: conflicts, changes, changelists, new files, on the server */
+  #changesBar { flex-wrap: nowrap; }
+  table.list tr.group .secbtns { display: inline-flex; gap: 6px; align-items: center; white-space: nowrap; }
+  #changeCount { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  #changeCount, #revertBtn, #changelistBtn { flex: none; }
+  #changeCount { flex: 0 1 auto; }
+  table.list tr.group .sechead { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
+  table.list tr.group .sectitle { color: var(--ink); font-weight: 600; font-size: 12px; }
+  table.list tr.group.conflicts .sectitle { color: var(--red); }
+  table.list tr.group .hint { color: var(--ink-dim); font-size: 12px; white-space: normal; }
+  table.list tr.group .sechead .spacer { flex: 1; }
+  table.list tr.group .sechead > button, table.list tr.group #resolveBox button { padding: 1px 9px; font-size: 12px; margin: 0; }
+  table.list tr.group #resolveBox { display: inline-flex; gap: 6px; align-items: center; }
+  table.list tr.group #resolveBox[hidden] { display: none; }
+  table.list tr.group select { font-size: 12px; padding: 1px 6px; max-width: 16em; }
   .banner.inline { margin: 0; display: flex; gap: 8px; align-items: flex-start; white-space: pre-wrap; line-height: 1.45; }
   .banner.inline > span { flex: 1; }
   .banner.inline.info { border-color: var(--cyan); background: var(--cyan-tint); }
@@ -524,11 +546,10 @@
       <div class="bar">
         <span class="title" id="wcName"></span>
         <button class="chip info" id="wcBranch" title="Branches: switch, or make a new one" hidden></button>
-        <span class="url" id="wcUrl"></span>
-        <span class="chip" id="wcRev"></span>
-        <button class="chip info" id="wcIncoming" hidden title="Ask the server again what an update would bring"></button>
+        <span class="url" id="wcUrl" hidden></span>
+        <span class="wcstatus" id="wcStatus" role="status"></span>
         <span class="spacer"></span>
-        <button class="primary" id="updateBtn" title="svn update">Update</button>
+        <button id="updateBtn" title="svn update">Update</button>
         <button class="icon" id="refreshBtn" title="Refresh (F5)" aria-label="Refresh">↻</button>
         <button class="icon" id="wcMenuBtn" popovertarget="wcMenu" aria-haspopup="true" aria-expanded="false" title="More" aria-label="More actions">⋯</button>
         <div id="wcMenu" class="menu" popover>
@@ -557,11 +578,13 @@
 
       <div id="tab-changes" class="split" role="tabpanel" aria-labelledby="tabbtn-changes">
         <div class="pane">
-          <div class="toolbar">
-            <label><input type="checkbox" id="selAll"> All</label>
-            <label><input type="checkbox" id="showUnversioned" checked> Unversioned</label>
-            <span class="spacer" style="flex:1"></span>
+          <div class="toolbar" id="changesBar">
+            <label title="Tick or untick every change" style="flex:none"><input type="checkbox" id="selAll"> All</label>
             <span class="muted" id="changeCount"></span>
+            <input type="checkbox" id="showUnversioned" checked hidden>
+            <span class="spacer" style="flex:1"></span>
+            <button id="changelistBtn" title="Group the ticked files under a name, to commit them apart from your other changes">Changelist…</button>
+            <button class="danger" id="revertBtn" title="Throw away your changes to the ticked files">Revert…</button>
           </div>
           <div id="renameHint" class="banner inline info" role="status" hidden>
             <span id="renameHintText"></span>
@@ -580,12 +603,14 @@
             </div>
             <div class="row">
               <button class="primary" id="commitBtn">Commit</button>
+              <span class="muted" id="commitTo"></span>
               <label id="keepLocksBox" hidden title="Normally a commit releases your locks on the committed files">
                 <input type="checkbox" id="keepLocks"> Keep my locks</label>
-              <button class="danger" id="revertBtn" title="Throw away local changes to the ticked files">Revert</button>
-              <button id="addBtn" title="svn add the ticked unversioned files">Add</button>
-              <button id="ignoreBtn" title="Stop the ticked new files (build output, logs…) showing up here">Ignore…</button>
-              <button id="changelistBtn" title="Group the ticked files under a name, to commit them apart from your other changes">Changelist…</button>
+            </div>
+            <!-- Moved into the Changes list's group headings while it's drawn (js/workingcopy.js) -->
+            <div id="parked" hidden>
+              <button id="addBtn" title="Put them in svn: the next commit takes them along"></button>
+              <button id="ignoreBtn" title="Stop them showing up here (build output, logs…)">Ignore…</button>
               <span id="resolveBox" hidden>
                 <select id="resolveHow" aria-label="How to resolve the ticked conflicts">
                   <option value="" selected disabled>Choose how to resolve…</option>

@@ -578,4 +578,3 @@ document.addEventListener("keyup", () => document.body.classList.remove("alt"));
 window.addEventListener("blur", () => document.body.classList.remove("alt"));
 
 // The "N incoming" chip asks the server again.
-$("wcIncoming").onclick = () => busy($("wcIncoming"), () => refreshWc(true));

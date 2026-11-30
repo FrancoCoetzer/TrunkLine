@@ -22,6 +22,10 @@ function setIncoming(n) {
   b.title = n ? what + ": svn update" : "svn update";
   b.setAttribute("aria-label", n ? `Update (${what})` : "Update");
   b.classList.toggle("has-incoming", n > 0);
+  // The next step: with changes on the server, Update is the main button.
+  b.classList.toggle("primary", n > 0);
+  state.incomingN = n;
+  renderWcStatus();
 }
 
 // checkIncoming asks the server, in the background, what an update would
@@ -65,7 +69,7 @@ function conflictsAfter(what) {
   $("progDlg").close();
   setTab("changes");
   setBanner("conflict", `${what}, but ${n} file${n === 1 ? "" : "s"} ${n === 1 ? "has a conflict" : "have conflicts"} between your ` +
-    "changes and the incoming ones (marked C). Pick each one, look at its diff, then resolve it below before committing.");
+    "changes and the incoming ones. They're at the top of the list: pick each one, look at its diff, then resolve it before committing.");
   return true;
 }
 
