@@ -22,7 +22,7 @@ function renderSidebar() {
   for (const wc of state.wcs) {
     const active = state.view && state.view.type === "wc" && state.view.path === wc.path;
     const item = el("button", { class: "navitem" + (active ? " active" : ""), title: wc.path, "aria-current": active ? "page" : null,
-      onclick: () => openWc(wc.path) }, wc.name, el("span", { class: "sub" }, shortPath(wc.path)));
+      onclick: () => openWc(wc.path) }, icon("folder"), el("span", { class: "name" }, wc.name), el("span", { class: "sub" }, shortPath(wc.path)));
     wcList.append(navRow(item, $("wcItemMenu"), wc.name, () => { state.menuWc = wc; }));
   }
   const sl = $("serverList");
@@ -32,7 +32,7 @@ function renderSidebar() {
     const active = state.view && state.view.type === "browse" && state.view.server === s.url;
     const item = el("button", { class: "navitem" + (active ? " active" : ""), title: s.url, "aria-current": active ? "page" : null,
       onclick: () => openBrowse(s.url, s.url, s.name) },
-      s.name, el("span", { class: "sub" }, s.url));
+      icon("server"), el("span", { class: "name" }, s.name), el("span", { class: "sub" }, s.url));
     sl.append(navRow(item, $("serverItemMenu"), s.name, () => { state.menuServer = s; }));
   }
 }
@@ -41,7 +41,7 @@ function renderSidebar() {
 // from its ⋯ button or a right-click. pick tells the menu which item it's for.
 function navRow(item, menu, name, pick) {
   const more = el("button", { type: "button", class: "ghost navmore", "aria-haspopup": "menu", "aria-expanded": "false",
-    "aria-label": "More for " + name, title: "More (or right-click)" }, "⋯");
+    "aria-label": "More for " + name, title: "More (or right-click)" }, icon("ellipsis"));
   more.onclick = e => {
     e.stopPropagation();
     pick();

@@ -15,8 +15,8 @@ function setIncoming(n) {
   const b = $("updateBtn");
   const what = `${n} file${n === 1 ? "" : "s"} changed on the server since your last update`;
   // The badge is made anew only when the count goes up, so it pops in then and not on every check.
-  if (!n) b.replaceChildren("Update");
-  else if (n > incomingShown || !b.querySelector(".badge")) b.replaceChildren("Update", el("span", { class: "badge", "aria-hidden": "true" }, String(n)));
+  if (!n) b.replaceChildren(icon("arrow-down-to-line"), "Update");
+  else if (n > incomingShown || !b.querySelector(".badge")) b.replaceChildren(icon("arrow-down-to-line"), "Update", el("span", { class: "badge", "aria-hidden": "true" }, String(n)));
   else b.querySelector(".badge").textContent = String(n);
   incomingShown = n;
   b.title = n ? what + ": svn update" : "svn update";

@@ -2,7 +2,7 @@
    versions of the same colours (light). Monospace, or a regular font for the interface.
 
    <html data-theme="dark|light"> picks one; without it the system's light/dark setting decides.
-   <html data-font="regular"> sets the interface (not diffs, blame or file contents) in the system's font.
+   <html data-font="mono"> sets the interface in the monospace font too (diffs, blame and file contents always are).
 
    Colours have one meaning everywhere (the names are older than the pastels):
      --accent  peach       the main action of a group (button.primary), modified, busy, a warning
@@ -40,7 +40,8 @@
     --red: #f5a5b8;
     /* Cascadia Mono comes with Windows 11, DejaVu Sans Mono with most Linux desktops */
     --mono: ui-monospace, "SF Mono", "Cascadia Mono", "JetBrains Mono", "DejaVu Sans Mono", "Liberation Mono", Menlo, Consolas, monospace;
-    --ui: var(--mono); /* the interface's font; code and file contents always use --mono */
+    /* the interface's font: the system's (Segoe UI on Windows, Cantarell or Ubuntu on Linux); code and file contents always use --mono */
+    --ui: system-ui, "Segoe UI", Ubuntu, Cantarell, "Noto Sans", "DejaVu Sans", sans-serif;
     --diff-add-ink: #d3f3dd;
     --diff-del-ink: #fbd5de;
     --shadow: rgb(0 0 0 / .45);
@@ -111,8 +112,8 @@
       scrollbar-color: #c9c4da var(--bg);
     }
   }
-  /* Cantarell and Ubuntu are GNOME's and Ubuntu's fonts, Segoe UI Windows'. */
-  :root[data-font="regular"] { --ui: system-ui, "Segoe UI", Ubuntu, Cantarell, "Noto Sans", "DejaVu Sans", sans-serif; }
+  /* Monospace everywhere, if picked in Preferences */
+  :root[data-font="mono"] { --ui: var(--mono); }
 
   body { background: var(--bg); color: var(--ink); font-family: var(--ui); font-size: 13px; }
   ::selection { background: color-mix(in oklab, var(--cyan) 30%, transparent); }
@@ -134,9 +135,14 @@
   button:hover:not(:disabled) { border-color: var(--cyan); }
   /* disabled: faded and dashed, so it can't be mistaken for a quiet (ghost) button */
   button:disabled { opacity: .4; cursor: not-allowed; border-style: dashed; }
-  /* the group's main action: an amber outline that lights up */
-  button.primary { color: var(--accent); border-color: var(--accent); font-weight: 600; }
-  button.primary:hover:not(:disabled) { border-color: var(--accent); background: var(--accent-tint); box-shadow: var(--glow-accent); }
+  button.ghost:disabled { border-style: solid; }
+  /* the group's main action: filled */
+  button.primary { color: var(--bg); background: var(--accent); border-color: var(--accent); font-weight: 600; }
+  button.primary:hover:not(:disabled) { background: color-mix(in oklab, var(--accent) 88%, var(--ink)); border-color: var(--accent); box-shadow: var(--glow-accent); }
+  button.primary:disabled { border-style: solid; }
+  /* Icons (js/icons.js): drawn in the text's colour, next to the label */
+  .i { width: 15px; height: 15px; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; vertical-align: -3px; }
+  button:has(> .i) { display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
   /* toggled on / selected */
   button:is(.active, [aria-pressed="true"]) { color: var(--cyan); border-color: var(--cyan); background: var(--cyan-tint); }
   button.danger { color: var(--red); }

@@ -39,7 +39,7 @@ type Config struct {
 	NoUpdateCheck bool              `json:"noUpdateCheck"`      // don't look for new releases automatically
 	NoNotify      bool              `json:"noNotify,omitempty"` // no desktop notifications about new commits
 	Theme         string            `json:"theme,omitempty"`    // "dark", "light", or "" to follow the system
-	Font          string            `json:"font,omitempty"`     // "regular", or "" for monospace
+	Font          string            `json:"font,omitempty"`     // "mono", or "" for the system's font (before 0.9, "" was monospace and "regular" the system's)
 	Zoom          int               `json:"zoom,omitempty"`     // the window's size in percent, or 0 for 100
 
 	// Note says, when Load couldn't read the settings file, what it did

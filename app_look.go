@@ -11,14 +11,14 @@ import (
 	"trunkline/internal/config"
 )
 
-// lookOf is the saved theme ("dark", "light", "system") and font ("mono",
-// "regular"), with anything unknown read as the default.
+// lookOf is the saved theme ("dark", "light", "system") and font ("regular":
+// the system's, or "mono"), with anything unknown read as the default.
 func lookOf(c *config.Config) (theme, font string) {
-	theme, font = "system", "mono"
+	theme, font = "system", "regular"
 	if c.Theme == "dark" || c.Theme == "light" {
 		theme = c.Theme
 	}
-	if c.Font == "regular" {
+	if c.Font == "mono" {
 		font = c.Font
 	}
 	return theme, font
@@ -39,8 +39,8 @@ func (a *App) windowColour() *options.RGBA {
 // The window's size (zoom) in percent can be from minZoom to maxZoom.
 const minZoom, maxZoom = 50, 200
 
-// SetLook saves the theme ("system", "dark" or "light"), the font ("mono" or
-// "regular") and the zoom (percent).
+// SetLook saves the theme ("system", "dark" or "light"), the font ("regular"
+// or "mono") and the zoom (percent).
 func (a *App) SetLook(theme, font string, zoom int) error {
 	if !slices.Contains([]string{"system", "dark", "light"}, theme) || !slices.Contains([]string{"mono", "regular"}, font) ||
 		zoom < minZoom || zoom > maxZoom {
@@ -54,7 +54,7 @@ func (a *App) SetLook(theme, font string, zoom int) error {
 		if theme == "system" {
 			c.Theme = ""
 		}
-		if font == "mono" {
+		if font == "regular" {
 			c.Font = ""
 		}
 	})

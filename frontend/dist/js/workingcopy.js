@@ -346,7 +346,7 @@ function updateChangeButtons() {
   const blocked = sel.some(isConflict);
   $("commitBtn").disabled = !sel.length || blocked;
   $("changeCount").textContent = `${sel.length.toLocaleString()} of ${state.changes.filter(localChange).length.toLocaleString()} ticked`;
-  $("commitBtn").textContent = sel.length ? "Commit " + plural(sel.length, "change") : "Commit";
+  $("commitBtn").replaceChildren(icon("arrow-up-from-line"), sel.length ? "Commit " + plural(sel.length, "change") : "Commit");
   const b = branchOf(state.info ? state.info.relativeUrl || "" : "");
   $("commitTo").textContent = blocked ? "Resolve the conflicts first" : sel.length && b ? (b.kind === "trunk" ? "to trunk" : `to ${b.kind} ${b.name}`) : sel.length ? "" : "Tick the changes to commit";
   $("revertBtn").disabled = !sel.some(c => c.item !== "unversioned");

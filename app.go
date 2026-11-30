@@ -165,7 +165,7 @@ type Startup struct {
 	SettingsNote  string               `json:"settingsNote"` // the settings file couldn't be read: what happened
 	Notify        bool                 `json:"notify"`       // notify about new commits
 	Theme         string               `json:"theme"`        // "dark", "light" or "system"
-	Font          string               `json:"font"`         // "mono" or "regular"
+	Font          string               `json:"font"`         // "regular" (the system's) or "mono"
 	Zoom          int                  `json:"zoom"`         // percent
 }
 

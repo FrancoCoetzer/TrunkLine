@@ -62,7 +62,7 @@ async function listBrowse() {
       tr.style.cursor = "pointer";
       const child = url.replace(/\/+$/, "") + "/" + encodeURIComponent(e.name);
       const more = el("button", { type: "button", class: "ghost", "aria-label": "More for " + e.name, title: "Rename, move, delete, copy URL",
-        "aria-haspopup": "menu", "aria-expanded": "false" }, "⋯");
+        "aria-haspopup": "menu", "aria-expanded": "false" }, icon("ellipsis"));
       more.onclick = ev => {
         ev.stopPropagation();
         state.entry = { url: child, name: e.name, dir };

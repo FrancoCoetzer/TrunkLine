@@ -12,13 +12,13 @@
 // before anything paints.
 
 const ZOOMS = [50, 67, 75, 80, 90, 100, 110, 125, 150, 175, 200];
-const look = { theme: "system", font: "mono", zoom: 100 };
+const look = { theme: "system", font: "regular", zoom: 100 };
 $("lookZoom").append(...ZOOMS.map(z => el("option", { value: z }, z + "%")));
 
 function applyLook() {
   const root = document.documentElement;
   if (look.theme === "dark" || look.theme === "light") root.dataset.theme = look.theme; else delete root.dataset.theme;
-  if (look.font === "regular") root.dataset.font = look.font; else delete root.dataset.font;
+  if (look.font === "mono") root.dataset.font = look.font; else delete root.dataset.font;
   root.style.zoom = look.zoom === 100 ? "" : String(look.zoom / 100);
   store("theme", look.theme);
   store("font", look.font);

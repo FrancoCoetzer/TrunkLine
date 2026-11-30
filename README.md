@@ -140,7 +140,7 @@ work first, then everything else.
   (keyboard shortcuts, updates, reporting a problem, About). Alt+F, Alt+V and
   Alt+H open them from the keyboard; F1 lists every shortcut.
 - **Preferences** (File menu, or Ctrl+,): a dark or light pastel theme, or
-  follow the system's setting; a monospace or regular font (diffs, blame and
+  follow the system's setting; the system's font or monospace (diffs, blame and
   file contents stay monospace); the size (zoom); automatic update checks.
 - **Logins**: when a server asks for one, a login dialog opens and the
   operation is retried. The password is kept for the session only and handed

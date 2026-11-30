@@ -151,7 +151,7 @@ function showBranchChip(rel) {
   const chip = $("wcBranch");
   chip.hidden = !b;
   if (!b) return;
-  chip.textContent = b.kind === "trunk" ? "trunk" : `${b.kind}: ${b.name}`;
+  chip.replaceChildren(icon(b.kind === "tag" ? "tag" : "git-branch"), b.kind === "trunk" ? "trunk" : `${b.kind}: ${b.name}`);
   chip.classList.toggle("tag", b.kind === "tag");
   chip.title = b.kind === "tag" ? "On a tag (a snapshot): commits here would change it. Click for branches." : "Branches: switch, or make a new one";
 }
@@ -199,7 +199,7 @@ function renderBranches() {
     if (br.current) actions.append(el("span", { class: "chip info" }, "you are here"));
     else actions.append(el("button", { onclick: () => flow(() => switchTo(br)), title: `Work on ${branchLabel(br)}: your working copy follows it (svn switch)` }, "Switch"));
     const more = el("button", { type: "button", class: "ghost icon", "aria-haspopup": "menu", "aria-expanded": "false",
-      "aria-label": "More for " + br.name, title: "Compare, merge, delete (or right-click)" }, "⋯");
+      "aria-label": "More for " + br.name, title: "Compare, merge, delete (or right-click)" }, icon("ellipsis"));
     more.onclick = e => {
       e.stopPropagation();
       const m = $("branchMenu");

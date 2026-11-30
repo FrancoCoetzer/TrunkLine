@@ -15,7 +15,7 @@
   try {
     const t = localStorage.getItem("theme"), f = localStorage.getItem("font"), z = Number(localStorage.getItem("zoom"));
     if (t === "dark" || t === "light") document.documentElement.dataset.theme = t;
-    if (f === "regular") document.documentElement.dataset.font = f;
+    if (f === "mono") document.documentElement.dataset.font = f;
     if (z >= 50 && z <= 200 && z !== 100) document.documentElement.style.zoom = z / 100;
   } catch { /* storage off: the default look */ }
 </script>
@@ -44,8 +44,13 @@
   aside { border-right: 1px solid var(--line); overflow: auto; padding: 12px 10px; display: flex; flex-direction: column; gap: 16px; }
   aside section { display: flex; flex-direction: column; gap: 4px; }
   aside .head { display: flex; align-items: center; justify-content: space-between; padding: 0 4px 4px; }
-  .navitem { display: block; width: 100%; text-align: left; background: transparent; border: 1px solid transparent; padding: 6px 8px; }
+  aside .head button { padding: 3px 8px; font-size: 12px; }
+  .navitem { display: grid; grid-template-columns: auto 1fr; column-gap: 8px; align-items: center; width: 100%; text-align: left; background: transparent; border: 1px solid transparent; padding: 6px 8px; }
+  .navitem .i { grid-row: span 2; color: var(--ink-dim); }
+  .navitem.active .i { color: var(--cyan); }
+  .navitem .name { font-weight: 600; font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .navitem .sub { display: block; color: var(--ink-dim); font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  button.navitem:has(> .i) { display: grid; justify-content: stretch; }
   .navitem.active { background: var(--cyan-tint); border-color: var(--cyan); }
   /* Each sidebar item has a ⋯ (its right-click menu), shown on hover, focus, or when it's open */
   .navrow { position: relative; }
@@ -64,11 +69,13 @@
   .bar .title { font-weight: 600; font-size: 14px; }
   .bar .url { color: var(--ink-dim); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 50ch; }
   .bar .spacer { flex: 1; }
-  .tabs { display: flex; gap: 4px; padding: 8px 14px 0; border-bottom: 1px solid var(--line); }
-  .tabs button { border-bottom-left-radius: 0; border-bottom-right-radius: 0; border-bottom: none; position: relative; }
+  .tabs { display: flex; gap: 2px; padding: 0 10px; border-bottom: 1px solid var(--line); }
+  .tabs button { background: transparent; border: none; border-radius: 0; padding: 9px 12px 8px; color: var(--ink-dim); position: relative; font-size: 13px; }
+  .tabs button:hover:not(:disabled) { color: var(--ink); }
   /* The selected tab: colour and an underline (not colour alone), drawn as a border so forced-colours mode keeps it */
-  .tabs [role=tab][aria-selected="true"] { color: var(--cyan); border-color: var(--cyan); background: var(--cyan-tint); }
-  .tabs [role=tab][aria-selected="true"]::after { content: ""; position: absolute; left: 6px; right: 6px; bottom: 0; border-bottom: 2px solid var(--cyan); }
+  .tabs [role=tab][aria-selected="true"] { color: var(--ink); font-weight: 600; }
+  .tabs [role=tab][aria-selected="true"] .i { color: var(--cyan); }
+  .tabs [role=tab][aria-selected="true"]::after { content: ""; position: absolute; left: 8px; right: 8px; bottom: -1px; border-bottom: 2px solid var(--cyan); }
 
   .split { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(320px, 40%) 1fr; }
   .pane { min-height: 0; min-width: 0; display: flex; flex-direction: column; }
@@ -100,7 +107,12 @@
   .props .empty { color: var(--ink-dim); }
   table.list td.path { overflow: hidden; text-overflow: ellipsis; max-width: 1px; width: 100%; }
   table.list td.msg { overflow: hidden; text-overflow: ellipsis; max-width: 1px; width: 100%; }
-  .st { display: inline-block; min-width: 1.6em; text-align: center; font-weight: 700; }
+  /* A file's state: its svn letter in a small coloured square */
+  .st { display: inline-grid; place-items: center; min-width: 18px; height: 18px; padding: 0 3px; border-radius: 4px; font-size: 11px; font-weight: 700; font-family: var(--mono); background: var(--panel-hi); }
+  .st:empty { background: none; }
+  .st-modified, .st-replaced, .st-props { background: var(--accent-tint); }
+  .st-added { background: var(--green-tint); }
+  .st-deleted, .st-missing, .st-conflicted, .st-obstructed { background: var(--red-tint); }
   .st-modified, .st-replaced, .st-props { color: var(--accent); }
   .st-added { color: var(--green); }
   .st-deleted, .st-missing, .st-conflicted, .st-obstructed { color: var(--red); }
@@ -108,7 +120,8 @@
   .incoming { color: var(--cyan); }
   .lockmark { margin-left: 8px; font-size: 12px; }
   #wcBranch { cursor: pointer; background: transparent; }
-  #updateBtn.has-incoming { background: var(--accent-tint); box-shadow: var(--glow-accent); }
+  #updateBtn.has-incoming { box-shadow: var(--glow-accent); }
+  button.primary .badge { background: var(--bg); color: var(--accent); }
   #wcBranch.tag { color: var(--accent); border-color: var(--accent); }
   #tab-branches tr.current td { background: var(--cyan-tint); }
   #tab-branches td.kind { color: var(--ink-dim); width: 1%; white-space: nowrap; }
@@ -149,6 +162,12 @@
   /* Group headings in the Changes list: conflicts, changes, changelists, new files, on the server */
   #changesBar { flex-wrap: nowrap; }
   table.list tr.group .secbtns { display: inline-flex; gap: 6px; align-items: center; white-space: nowrap; }
+  /* The diff's toolbar: one line; in a narrow pane the buttons keep only their icons */
+  #tab-changes > .pane:last-child { container-type: inline-size; }
+  .difftools { flex-wrap: nowrap; }
+  .difftools > button { flex: none; }
+  #diffTitle { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  @container (max-width: 460px) { .difftools .lbl { display: none; } }
   #changeCount { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   #changeCount, #revertBtn, #changelistBtn { flex: none; }
   #changeCount { flex: 0 1 auto; }
@@ -166,7 +185,7 @@
   .banner.inline.info { border-color: var(--cyan); background: var(--cyan-tint); }
   .banner.inline button { padding: 0 6px; font-size: 16px; line-height: 1.2; }
 
-  button.icon { min-width: 30px; font-size: 15px; line-height: 1; padding: 4px 8px; }
+  button.icon { min-width: 30px; font-size: 15px; line-height: 1; padding: 5px 7px; }
   /* The "More" menu: a popover list of buttons under its trigger (placed by script before it opens) */
   .menu { margin: 0; inset: auto; padding: 4px; min-width: 240px; background: var(--panel); color: var(--ink);
     border: 1px solid var(--line-strong); border-radius: var(--radius-lg); box-shadow: 0 8px 28px var(--shadow); }
@@ -197,7 +216,8 @@
   .diff .imgdiff { display: flex; flex-direction: column; gap: 10px; padding: 4px 12px 12px; white-space: normal; }
   .diff .imgdiff div { padding: 0; min-height: 0; } /* not a diff line (.diff div) */
   .imgbar { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; }
-  .imgbar .seg { display: inline-flex; gap: 2px; }
+  .imgbar .seg { display: inline-flex; flex-wrap: wrap; gap: 2px; }
+  .imgbar .seg button { white-space: nowrap; }
   .imgbar .seg button[aria-pressed="true"] { background: var(--cyan-tint); border-color: var(--cyan); }
   .imginfo { font-size: 12px; }
   .checker { background: repeating-conic-gradient(rgb(128 128 128 / .3) 0 25%, transparent 0 50%) 0 0 / 16px 16px; }
@@ -529,13 +549,13 @@
   <aside>
     <section>
       <div class="head"><h2>Working copies</h2>
-        <span><button class="ghost" id="addWcBtn" title="Add a folder you already checked out">+ Add</button></span>
+        <span><button class="ghost" id="addWcBtn" title="Add a folder you already checked out"><svg class="i" aria-hidden="true"><use href="#i-plus"/></svg>Add</button></span>
       </div>
       <div id="wcList"></div>
     </section>
     <section>
       <div class="head"><h2>Repositories</h2>
-        <button class="ghost" id="addServerBtn" title="Save a repository URL to browse and check out from">+ Add</button>
+        <button class="ghost" id="addServerBtn" title="Save a repository URL to browse and check out from"><svg class="i" aria-hidden="true"><use href="#i-plus"/></svg>Add</button>
       </div>
       <div id="serverList"></div>
     </section>
@@ -570,9 +590,9 @@
         <span class="url" id="wcUrl" hidden></span>
         <span class="wcstatus" id="wcStatus" role="status"></span>
         <span class="spacer"></span>
-        <button id="updateBtn" title="svn update">Update</button>
-        <button class="icon" id="refreshBtn" title="Refresh (F5)" aria-label="Refresh">↻</button>
-        <button class="icon" id="wcMenuBtn" popovertarget="wcMenu" aria-haspopup="true" aria-expanded="false" title="More" aria-label="More actions">⋯</button>
+        <button id="updateBtn" title="svn update"><svg class="i" aria-hidden="true"><use href="#i-arrow-down-to-line"/></svg>Update</button>
+        <button class="icon" id="refreshBtn" title="Refresh (F5)" aria-label="Refresh"><svg class="i" aria-hidden="true"><use href="#i-refresh-cw"/></svg></button>
+        <button class="icon" id="wcMenuBtn" popovertarget="wcMenu" aria-haspopup="true" aria-expanded="false" title="More" aria-label="More actions"><svg class="i" aria-hidden="true"><use href="#i-ellipsis"/></svg></button>
         <div id="wcMenu" class="menu" popover>
           <button id="checkBtn" title="Ask the server what an update would bring (svn status -u)">Check the server for changes</button>
           <button id="browseWcBtn">Browse the repository</button>
@@ -589,10 +609,10 @@
         </div>
       </div>
       <div class="tabs" role="tablist" aria-label="Working copy">
-        <button role="tab" id="tabbtn-changes" data-tab="changes" aria-selected="true" tabindex="0" title="Ctrl+1">Changes</button>
-        <button role="tab" id="tabbtn-history" data-tab="history" aria-selected="false" tabindex="-1" title="Ctrl+2">History</button>
-        <button role="tab" id="tabbtn-branches" data-tab="branches" aria-selected="false" tabindex="-1" title="Trunk, branches and tags: switch, or make a new one (Ctrl+3)">Branches</button>
-        <button role="tab" id="tabbtn-locks" data-tab="locks" aria-selected="false" tabindex="-1" title="Files that need a lock to edit, and who holds which lock (Ctrl+4)">Locks</button>
+        <button role="tab" id="tabbtn-changes" data-tab="changes" aria-selected="true" tabindex="0" title="Ctrl+1"><svg class="i" aria-hidden="true"><use href="#i-file-pen-line"/></svg>Changes</button>
+        <button role="tab" id="tabbtn-history" data-tab="history" aria-selected="false" tabindex="-1" title="Ctrl+2"><svg class="i" aria-hidden="true"><use href="#i-history"/></svg>History</button>
+        <button role="tab" id="tabbtn-branches" data-tab="branches" aria-selected="false" tabindex="-1" title="Trunk, branches and tags: switch, or make a new one (Ctrl+3)"><svg class="i" aria-hidden="true"><use href="#i-git-branch"/></svg>Branches</button>
+        <button role="tab" id="tabbtn-locks" data-tab="locks" aria-selected="false" tabindex="-1" title="Files that need a lock to edit, and who holds which lock (Ctrl+4)"><svg class="i" aria-hidden="true"><use href="#i-lock"/></svg>Locks</button>
       </div>
 
       <div id="tab-changes" class="split" role="tabpanel" aria-labelledby="tabbtn-changes">
@@ -643,8 +663,8 @@
           </div>
         </div>
         <div class="pane">
-          <div class="toolbar"><span id="diffTitle" class="muted">Pick a file to see its changes</span>
-            <span style="flex:1"></span><button class="ghost sbsBtn" aria-pressed="false" title="Old and new next to each other (View menu)">Side by side</button><button class="ghost" id="mergeFileBtn" hidden title="Merge the conflicting changes by hand, chunk by chunk">Merge…</button><button class="ghost" id="historyFileBtn" hidden title="The commits that changed this file">History</button><button class="ghost" id="blameFileBtn" hidden title="Who last changed each line">Blame</button><button class="icon ghost" id="fileMenuBtn" hidden popovertarget="fileMenu" aria-haspopup="menu" aria-expanded="false" title="More for this file (or right-click it in the list)" aria-label="More for this file">⋯</button></div>
+          <div class="toolbar difftools"><span id="diffTitle" class="muted">Pick a file to see its changes</span>
+            <span style="flex:1"></span><button class="ghost sbsBtn" aria-pressed="false" title="Old and new next to each other (View menu)" aria-label="Side by side"><svg class="i" aria-hidden="true"><use href="#i-columns-2"/></svg><span class="lbl">Side by side</span></button><button class="ghost" id="mergeFileBtn" hidden title="Merge the conflicting changes by hand, chunk by chunk" aria-label="Merge…"><svg class="i" aria-hidden="true"><use href="#i-git-merge"/></svg><span class="lbl">Merge…</span></button><button class="ghost" id="historyFileBtn" hidden title="The commits that changed this file" aria-label="History"><svg class="i" aria-hidden="true"><use href="#i-history"/></svg><span class="lbl">History</span></button><button class="ghost" id="blameFileBtn" hidden title="Who last changed each line" aria-label="Blame"><svg class="i" aria-hidden="true"><use href="#i-user-round-pen"/></svg><span class="lbl">Blame</span></button><button class="icon ghost" id="fileMenuBtn" hidden popovertarget="fileMenu" aria-haspopup="menu" aria-expanded="false" title="More for this file (or right-click it in the list)" aria-label="More for this file"><svg class="i" aria-hidden="true"><use href="#i-ellipsis"/></svg></button></div>
           <div class="scroll"><div id="diff" class="diff"></div></div>
         </div>
       </div>
@@ -668,12 +688,12 @@
 
       <div id="tab-branches" class="pane" role="tabpanel" aria-labelledby="tabbtn-branches" hidden>
         <div class="toolbar">
-          <button class="primary" id="newBranchBtn">New branch…</button>
-          <button id="newTagBtn" title="A snapshot of the code, e.g. for a release">New tag…</button>
-          <button id="graphBtn" title="Trunk and branches over time: branch points, merges and tags">Graph</button>
+          <button class="primary" id="newBranchBtn"><svg class="i" aria-hidden="true"><use href="#i-git-branch"/></svg>New branch…</button>
+          <button id="newTagBtn" title="A snapshot of the code, e.g. for a release"><svg class="i" aria-hidden="true"><use href="#i-tag"/></svg>New tag…</button>
+          <button id="graphBtn" title="Trunk and branches over time: branch points, merges and tags"><svg class="i" aria-hidden="true"><use href="#i-network"/></svg>Graph</button>
           <span class="muted" id="branchesInfo"></span>
           <span style="flex:1"></span>
-          <button class="icon ghost" id="branchesMenuBtn" popovertarget="branchesMenu" aria-haspopup="menu" aria-expanded="false" title="More" aria-label="More for branches">⋯</button>
+          <button class="icon ghost" id="branchesMenuBtn" popovertarget="branchesMenu" aria-haspopup="menu" aria-expanded="false" title="More" aria-label="More for branches"><svg class="i" aria-hidden="true"><use href="#i-ellipsis"/></svg></button>
           <div id="branchesMenu" class="menu" role="menu" popover>
             <button role="menuitem" id="switchUrlBtn" title="Switch to any folder of this repository by URL">Switch to a URL…</button>
             <button role="menuitem" id="relocateBtn" title="The server's address changed (e.g. http became https): point this working copy at it">The server moved…</button>
@@ -692,8 +712,8 @@
 
       <div id="tab-locks" class="pane" role="tabpanel" aria-labelledby="tabbtn-locks" hidden>
         <div class="toolbar">
-          <button class="primary" id="lockBtn" title="Lock the ticked files so only you can commit them">Lock</button>
-          <button id="unlockBtn" title="Release the ticked locks">Unlock</button>
+          <button class="primary" id="lockBtn" title="Lock the ticked files so only you can commit them"><svg class="i" aria-hidden="true"><use href="#i-lock"/></svg>Lock</button>
+          <button id="unlockBtn" title="Release the ticked locks"><svg class="i" aria-hidden="true"><use href="#i-lock-open"/></svg>Unlock</button>
           <button id="lockPickBtn" title="Lock any file in this working copy">Lock a file…</button>
           <button class="ghost" id="locksRefreshBtn">Refresh</button>
           <span style="flex:1"></span>
@@ -718,7 +738,7 @@
       <div class="bar">
         <span class="title" id="browseName"></span>
         <span class="spacer"></span>
-        <button class="primary" id="checkoutHereBtn" title="A working copy you can commit from">Check out this folder</button>
+        <button class="primary" id="checkoutHereBtn" title="A working copy you can commit from"><svg class="i" aria-hidden="true"><use href="#i-cloud-download"/></svg>Check out this folder</button>
         <button id="exportHereBtn" title="Just the files: a plain copy with no link to the repository (svn export)">Export</button>
         <button id="importHereBtn" title="Commit a folder from your computer into a new folder here (svn import)">Import folder here…</button>
       </div>
@@ -942,8 +962,8 @@
     </select>
     <label for="lookFont">Font</label>
     <select id="lookFont">
-      <option value="mono">Monospace</option>
-      <option value="regular">Regular (code stays monospace)</option>
+      <option value="regular">System font (code stays monospace)</option>
+      <option value="mono">Monospace everywhere</option>
     </select>
     <label for="lookZoom">Size</label>
     <select id="lookZoom"></select>
@@ -1119,6 +1139,7 @@
 <div class="sr-only" id="announcePolite" aria-live="polite"></div>
 <div class="sr-only" id="announceAlert" aria-live="assertive"></div>
 <!-- The page's scripts, in order: classic scripts sharing one global scope (js/core.js explains). -->
+<script src="js/icons.js"></script>
 <script src="js/core.js"></script>
 <script src="js/sidebar.js"></script>
 <script src="js/workingcopy.js"></script>

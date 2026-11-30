@@ -862,13 +862,13 @@ func TestDiffFolderOnly(t *testing.T) {
 
 func TestSetLook(t *testing.T) {
 	a, _ := testApp(t)
-	if s := a.Startup(); s.Theme != "system" || s.Font != "mono" || s.Zoom != 100 {
+	if s := a.Startup(); s.Theme != "system" || s.Font != "regular" || s.Zoom != 100 {
 		t.Errorf("default look = %q, %q, %d", s.Theme, s.Font, s.Zoom)
 	}
-	if err := a.SetLook("light", "regular", 125); err != nil {
+	if err := a.SetLook("light", "mono", 125); err != nil {
 		t.Fatal(err)
 	}
-	if s := a.Startup(); s.Theme != "light" || s.Font != "regular" || s.Zoom != 125 {
+	if s := a.Startup(); s.Theme != "light" || s.Font != "mono" || s.Zoom != 125 {
 		t.Errorf("look = %q, %q, %d", s.Theme, s.Font, s.Zoom)
 	}
 	if err := a.SetLook("pink", "mono", 100); err == nil {
@@ -877,10 +877,10 @@ func TestSetLook(t *testing.T) {
 	if err := a.SetLook("dark", "mono", 400); err == nil {
 		t.Error("a zoom of 400% was saved")
 	}
-	if err := a.SetLook("system", "mono", 100); err != nil {
+	if err := a.SetLook("system", "regular", 100); err != nil {
 		t.Fatal(err)
 	}
-	if s := a.Startup(); s.Theme != "system" || s.Font != "mono" || s.Zoom != 100 {
+	if s := a.Startup(); s.Theme != "system" || s.Font != "regular" || s.Zoom != 100 {
 		t.Errorf("back to the default: %q, %q, %d", s.Theme, s.Font, s.Zoom)
 	}
 }
