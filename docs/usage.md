@@ -130,7 +130,9 @@ marked in Changes.
   release.
 - **History** and **Blame** above a diff do the same for one file. Blame
   shows who last changed each line and when, newest changes highlighted;
-  click a revision for its message.
+  click a revision for its message. svn reads every version of the file
+  for it, so a file with a long history takes a while, longer over a slow
+  connection; closing the window stops it.
 - **Compare** a revision, branch or tag with another ("what changed since
   v1.0?"); **⇄ Swap** turns it round.
 - **Side by side** (above a diff, or the View menu for everywhere) shows old
@@ -140,9 +142,9 @@ marked in Changes.
   300 commits are all drawn; before those, only the commits where a branch
   was made, merged, tagged or deleted, with a row such as "⋯ 9,998 commits"
   for each run in between (History lists every commit). Merges are looked
-  for in each branch's last 300 commits. It reads the history from the same
-  saved copy as History's search, so only the first opening is slow in a big
-  repository.
+  for in each branch's last 300 commits. It saves a copy of the project's
+  history the first time it opens, so only that first opening is slow in a
+  big repository.
 
 ### Branches, tags and merging
 
@@ -220,6 +222,11 @@ working copy:
   without changing anything.
 - **Clean up** (⋯) if an operation was interrupted and svn says the working
   copy is locked.
+- History's search and the revision graph keep a copy of the log on your
+  computer (see History above), so only the first search is slow.
+- A very long Changes list (thousands of files) shows 500 at a time and
+  more as you scroll; **Show all** draws the rest at once. **All** ticks
+  every one, shown or not.
 
 ## From your file manager
 

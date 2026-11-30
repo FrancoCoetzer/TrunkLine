@@ -17,7 +17,8 @@ const GRAPH_ROW = 26, GRAPH_COL = 18;
 
 async function openGraph() {
   if (!state.view || state.view.type !== "wc") return;
-  $("graphBody").replaceChildren(el("div", { class: "placeholder" }, "Reading the history…"));
+  $("graphBody").replaceChildren(el("div", { class: "placeholder" },
+    "Reading the history… The first time, all of it is fetched and saved, which takes a while in a big repository; after that only what's new."));
   $("graphDetail").replaceChildren("Pick a commit.");
   $("graphStats").textContent = "";
   $("graphTitle").textContent = "Revision graph: " + $("wcName").textContent;
