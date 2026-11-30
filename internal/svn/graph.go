@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/xml"
 	"slices"
+	"sort"
 	"strconv"
 	"strings"
 	"time"
@@ -32,6 +33,10 @@ type GraphCommit struct {
 	Date    time.Time `json:"date"`
 	Message string    `json:"message"`
 	Tags    []string  `json:"tags,omitempty"` // tags copied from this commit
+	// A row standing for commits not shown (Trim): Lane is -1, Skipped how
+	// many, Rev the newest of them and Oldest the oldest.
+	Skipped int `json:"skipped,omitempty"`
+	Oldest  int `json:"oldest,omitempty"`
 }
 
 // GraphMerge is a merge: lane ToLane's commit ToRev brought in FromLane's
@@ -147,6 +152,70 @@ func BuildGraph(prefix string, entries []LogEntry) *Graph {
 	}
 	slices.Reverse(g.Commits)
 	return g
+}
+
+// Trim keeps the newest recent commits and, older than those, only the ones
+// that show the graph's shape: each lane's first and last commit, where a
+// branch was copied from, both ends of each merge, and tagged commits. Each
+// run of commits left out becomes one row (Skipped). Call it last, after
+// AddMerges.
+func (g *Graph) Trim(recent int) {
+	n := len(g.Commits)
+	if n <= recent {
+		return
+	}
+	keep := make([]bool, n)
+	for i := range min(recent, n) {
+		keep[i] = true
+	}
+	// The row a revision is drawn at: its commit, or the newest older one
+	// (as the page finds it).
+	mark := func(rev int) {
+		if i := sort.Search(n, func(i int) bool { return g.Commits[i].Rev <= rev }); i < n {
+			keep[i] = true
+		}
+	}
+	seen := map[int]bool{}
+	for i, c := range g.Commits {
+		if !seen[c.Lane] || len(c.Tags) > 0 { // a lane's newest commit; a tagged one
+			keep[i], seen[c.Lane] = true, true
+		}
+	}
+	seen = map[int]bool{}
+	for i := n - 1; i >= 0; i-- {
+		if c := g.Commits[i]; !seen[c.Lane] { // a lane's oldest commit
+			keep[i], seen[c.Lane] = true, true
+		}
+	}
+	for _, l := range g.Lanes {
+		for _, r := range []int{l.From, l.To} {
+			if r > 0 {
+				mark(r)
+			}
+		}
+		if l.Parent >= 0 {
+			mark(l.ParentRev)
+		}
+	}
+	for _, m := range g.Merges {
+		mark(m.FromRev)
+		mark(m.ToRev)
+	}
+	rows := make([]GraphCommit, 0, recent+64)
+	for i := 0; i < n; {
+		if keep[i] {
+			rows = append(rows, g.Commits[i])
+			i++
+			continue
+		}
+		j := i
+		for j < n && !keep[j] {
+			j++
+		}
+		rows = append(rows, GraphCommit{Rev: g.Commits[i].Rev, Oldest: g.Commits[j-1].Rev, Lane: -1, Skipped: j - i})
+		i = j
+	}
+	g.Commits = rows
 }
 
 // AddMerges adds the merges into lane (a lane path of g) that log -g found:

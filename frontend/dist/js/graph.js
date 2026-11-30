@@ -8,6 +8,9 @@
 // Lanes (trunk, branches) as columns, commits as rows (newest first): a
 // line along each lane while it exists, a curve from where each branch was
 // copied, a dashed curve for each merge, and tags as labels on their row.
+// Past the newest commits, Go keeps only the commits that show the graph's
+// shape; a row with skipped > 0 stands for a run of the others. Lanes whose
+// lives don't overlap share a column.
 
 const LANE_COLOURS = ["var(--cyan)", "var(--accent)", "var(--green)", "var(--red)", "var(--ink-dim)"];
 const GRAPH_ROW = 26, GRAPH_COL = 18;
@@ -31,15 +34,36 @@ $("graphBtn").onclick = () => flow(openGraph);
 function renderGraph(g) {
   const svgNS = "http://www.w3.org/2000/svg";
   const n = g.commits.length;
-  $("graphStats").textContent = `${n} commit${n === 1 ? "" : "s"} · ${g.lanes.length} lane${g.lanes.length === 1 ? "" : "s"} · ${g.merges.length} merge${g.merges.length === 1 ? "" : "s"}`;
+  const shown = g.commits.filter(c => !c.skipped).length;
+  const total = shown + g.commits.reduce((s, c) => s + (c.skipped || 0), 0);
+  const plural = (k, w) => `${k.toLocaleString()} ${w}${k === 1 ? "" : "s"}`;
+  $("graphStats").textContent = plural(total, "commit") + (shown < total ? ` (${shown.toLocaleString()} shown)` : "") +
+    ` · ${plural(g.lanes.length, "lane")} · ${plural(g.merges.length, "merge")}`;
   if (!n) return $("graphBody").replaceChildren(el("div", { class: "placeholder" }, "No commits."));
   const colour = i => LANE_COLOURS[i % LANE_COLOURS.length];
-  const x = lane => 12 + lane * GRAPH_COL;
   const y = row => row * GRAPH_ROW + GRAPH_ROW / 2;
   // The row of a revision: its commit, or the newest older one.
   const rowOf = rev => { const i = g.commits.findIndex(c => c.rev <= rev); return i < 0 ? n - 1 : i; };
   const rowsOfLane = g.lanes.map((_, i) => g.commits.map((c, r) => c.lane === i ? r : -1).filter(r => r >= 0));
-  const width = 24 + g.lanes.length * GRAPH_COL;
+  // Each lane's rows, top to bottom (as drawn below), and a column for it:
+  // the first one free over those rows (and the row where it branched off).
+  const span = g.lanes.map((l, i) => {
+    const rows = rowsOfLane[i];
+    if (!rows.length && l.to) return null;
+    const top = l.to ? (rows.length ? rows[0] : rowOf(l.to)) : 0;
+    const bottom = l.from && rows.length ? rows[rows.length - 1] : n - 1;
+    return { top, bottom: l.parent >= 0 && l.from ? Math.max(bottom, rowOf(l.parentRev)) : bottom };
+  });
+  const used = []; // per column: the [top, bottom] spans in it
+  const col = span.map(s => {
+    if (!s) return 0;
+    let c = 0;
+    while (used[c] && used[c].some(u => s.top <= u.bottom + 1 && u.top <= s.bottom + 1)) c++;
+    (used[c] = used[c] || []).push(s);
+    return c;
+  });
+  const x = lane => 12 + col[lane] * GRAPH_COL;
+  const width = 24 + Math.max(1, used.length) * GRAPH_COL;
   const svg = document.createElementNS(svgNS, "svg");
   svg.setAttribute("width", width);
   svg.setAttribute("height", n * GRAPH_ROW);
@@ -49,7 +73,7 @@ function renderGraph(g) {
   // Lanes: from the newest row (the top, if still alive) to the oldest.
   g.lanes.forEach((l, i) => {
     const rows = rowsOfLane[i];
-    if (!rows.length && l.to) return;
+    if (!span[i]) return;
     const top = l.to ? (rows.length ? rows[0] : rowOf(l.to)) : 0;
     const bottom = l.from && rows.length ? rows[rows.length - 1] : n - 1;
     add("line", { x1: x(i), y1: top === 0 && !l.to ? 0 : y(top), x2: x(i), y2: l.from ? y(bottom) : n * GRAPH_ROW, stroke: colour(i), "stroke-width": 2, opacity: 0.55 });
@@ -61,12 +85,14 @@ function renderGraph(g) {
     add("path", { d: curve(x(m.fromLane), y(rowOf(m.fromRev)), x(m.toLane), y(rowOf(m.toRev))), fill: "none", stroke: colour(m.fromLane),
       "stroke-width": 1.6, "stroke-dasharray": "4 3" });
   }
-  g.commits.forEach((c, r) => add("circle", { cx: x(c.lane), cy: y(r), r: 4.5, fill: colour(c.lane), stroke: "var(--panel)", "stroke-width": 1.5 }));
+  g.commits.forEach((c, r) => c.skipped || add("circle", { cx: x(c.lane), cy: y(r), r: 4.5, fill: colour(c.lane), stroke: "var(--panel)", "stroke-width": 1.5 }));
 
   const rows = el("div", { class: "rows" });
   g.commits.forEach((c, r) => {
     const l = g.lanes[c.lane];
-    const row = el("div", { class: "row", tabindex: r === 0 ? 0 : -1, role: "button" },
+    const row = c.skipped ? el("div", { class: "row gap", tabindex: r === 0 ? 0 : -1, role: "button" },
+      el("span", { class: "msg" }, `⋯ ${plural(c.skipped, "commit")}, r${c.oldest.toLocaleString()}–r${c.rev.toLocaleString()}`))
+      : el("div", { class: "row", tabindex: r === 0 ? 0 : -1, role: "button" },
       el("span", { class: "grev" }, "r" + c.rev),
       el("span", { class: "lane", style: `color:${colour(c.lane)}` }, l.name),
       ...(c.tags || []).map(t => el("span", { class: "tag", title: "tag " + t }, t)),
@@ -89,6 +115,11 @@ function pickGraphRow(g, r, rows) {
   for (const x of rows.children) x.classList.remove("sel");
   rows.children[r].classList.add("sel");
   const c = g.commits[r], l = g.lanes[c.lane];
+  if (c.skipped) {
+    $("graphDetail").replaceChildren(el("b", {}, `r${c.oldest}–r${c.rev}`),
+      el("span", { class: "muted" }, `${c.skipped.toLocaleString()} commits not drawn: no branch was made, merged, tagged or deleted in them. History lists them all.`));
+    return;
+  }
   const url = state.info.repoRoot + encodePath(l.path);
   const merges = g.merges.filter(m => m.toRev === c.rev).map(m => `merged ${g.lanes[m.fromLane].name} up to r${m.fromRev}`);
   $("graphDetail").replaceChildren(

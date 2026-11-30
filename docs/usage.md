@@ -135,7 +135,13 @@ marked in Changes.
 - **Side by side** (above a diff, or the View menu for everywhere) shows old
   and new next to each other.
 - **Revision graph** (View menu, or **Graph** on Branches) draws trunk,
-  branches, merges and tags over time.
+  branches, merges and tags over time, over the whole history. The newest
+  300 commits are all drawn; before those, only the commits where a branch
+  was made, merged, tagged or deleted, with a row such as "⋯ 9,998 commits"
+  for each run in between (History lists every commit). Merges are looked
+  for in each branch's last 300 commits. It reads the history from the same
+  saved copy as History's search, so only the first opening is slow in a big
+  repository.
 
 ### Branches, tags and merging
 

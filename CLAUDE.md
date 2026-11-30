@@ -135,6 +135,11 @@ rebuild after editing `frontend/dist`.
   author, svn:date, message, changed paths and copy sources; case-folded,
   accents ignored); `TestLogMatcherMatchesSvn` compares the two, so change
   them together. Working copy paths and plain paging still go to svn.
+  The revision graph reads the project's whole log the same way
+  (`Cache.Log`); `Graph.Trim` keeps the newest `GraphLimit` commits and,
+  older, only the ones the drawing needs (lane ends, branch points, merge
+  ends, tags), the rest as rows with `skipped`. The page packs lanes whose
+  rows don't overlap into one column (`js/graph.js`).
 
 - **Updates** (`internal/update`): releases come from GitHub (`update.Repo`).
   An update is only installed after its SHA-256 matches the release's

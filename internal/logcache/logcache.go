@@ -125,6 +125,21 @@ func (c *Cache) Search(src Source, target string, from, limit int, search string
 	return res, nil
 }
 
+// Log is target's whole log (a repository URL), newest first, brought up
+// to date. The entries are shared: don't change them.
+func (c *Cache) Log(src Source, target string) ([]svn.LogEntry, error) {
+	l, err := c.folder(src, target)
+	if err != nil {
+		return nil, err
+	}
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	if err := c.refresh(src, target, l); err != nil {
+		return nil, err
+	}
+	return l.entries, nil
+}
+
 // folder finds target's log, in memory or (not yet read) on disk.
 func (c *Cache) folder(src Source, target string) (*folderLog, error) {
 	c.mu.Lock()

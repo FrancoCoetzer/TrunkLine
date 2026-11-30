@@ -83,7 +83,8 @@ work first, then everything else.
   changes (http to https, a new name), **Server moved…** points the working
   copy at it.
 - **Revision graph** (View menu, or Graph on the Branches tab): trunk,
-  branches, merges and tags over time.
+  branches, merges and tags over the whole history; in a long one, the
+  stretches where nothing branched are folded into one row.
 - **Merging**: "Merge into mine…" on the Branches tab lists the commits of
   another branch (or trunk) that you don't have yet. Merge all of them (keep a
   branch up to date with trunk, or bring a finished branch back) or tick just
@@ -253,8 +254,6 @@ deeper tools when a task needs them, and is free on every platform.
 
 What's next, roughly in order:
 
-- **Big repositories**: a revision graph over the whole history (it shows
-  the last 300 commits today), and quick status in very large working copies.
 - **TortoiseSVN's project settings**: issue-tracker links in History
   (`bugtraq:` properties) and commit message templates and rules (`tsvn:`
   properties), so teams can switch without changing their repositories.

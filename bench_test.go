@@ -314,12 +314,13 @@ func TestBigRepo(t *testing.T) {
 		}
 		return n(len(b.Branches), "branches and tags"), nil
 	})
-	run("Revision graph", func() (string, error) {
+	a.logs = logcache.New(t.TempDir()) // the first run saves the project's log
+	run("Revision graph (first: saves the log)", func() (string, error) {
 		g, err := a.RevisionGraph(wc)
 		if err != nil {
 			return "", err
 		}
-		return fmt.Sprintf("%d commits, %d lanes", len(g.Commits), len(g.Lanes)), nil
+		return fmt.Sprintf("%d rows, %d lanes", len(g.Commits), len(g.Lanes)), nil
 	})
 
 	var b strings.Builder

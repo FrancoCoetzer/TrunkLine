@@ -362,12 +362,14 @@ func (a *App) MergeInto(wc, src string, revs []int) error {
 
 // --- The revision graph ------------------------------------------------------------------
 
-// GraphLimit is how many of the newest revisions the graph shows.
-const GraphLimit = 300
+// GraphLimit is how many of the newest commits the graph shows all of
+// (older ones: only branch points, merges and tags; svn.Graph.Trim), and how
+// far back each lane's merges are looked for.
+var GraphLimit = 300
 
 // RevisionGraph is the revision graph of the working copy's project: its
-// trunk and branches as lanes, their last GraphLimit commits, branch points,
-// merges and tags.
+// trunk and branches as lanes, over all of its history (from the saved log,
+// internal/logcache), with branch points, merges and tags.
 func (a *App) RevisionGraph(wc string) (*svn.Graph, error) {
 	c, err := a.client()
 	if err != nil {
@@ -387,7 +389,12 @@ func (a *App) RevisionGraph(wc string) (*svn.Graph, error) {
 	if err != nil {
 		prefix = strings.TrimPrefix(l.Base, info.RepoRoot)
 	}
-	entries, err := c.Log(a.ctx, o, l.Base, 0, GraphLimit)
+	var entries []svn.LogEntry
+	if a.logs != nil {
+		entries, err = a.logs.Log(logSource{c, a, o}, l.Base)
+	} else {
+		entries, err = c.LogRange(a.ctx, o, l.Base, "HEAD", "1")
+	}
 	if err != nil {
 		return nil, a.wrap(err, host)
 	}
@@ -411,5 +418,6 @@ func (a *App) RevisionGraph(wc string) (*svn.Graph, error) {
 		}
 		g.AddMerges(prefix, lane.Path, merged)
 	}
+	g.Trim(GraphLimit)
 	return g, nil
 }
