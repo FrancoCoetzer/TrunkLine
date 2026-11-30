@@ -570,6 +570,8 @@ function setupMenu(menu, defaultBtn, align) {
 setupMenu($("wcMenu"), $("wcMenuBtn"), "right");
 setupMenu($("entryMenu"), $("repoCopyUrlBtn"), "right"); // opened from each row's ⋯ (its _btn)
 setupMenu($("fileMenu"), $("fileMenuBtn"), "right");
+setupMenu($("branchMenu"), null, "right");    // each row's ⋯ (its _btn) or a right-click
+setupMenu($("branchesMenu"), $("branchesMenuBtn"), "right");
 setupMenu($("wcItemMenu"), null, "left");     // opened from a sidebar item's ⋯ (its _btn) or a right-click
 setupMenu($("serverItemMenu"), null, "left");
 

@@ -214,11 +214,11 @@ function renderLog() {
   tb.replaceChildren();
   for (const e of state.log) {
     const first = (e.message || "").split("\n")[0];
+    // Two lines: the message, which is what you read, and who and when under it.
     const tr = el("tr", { class: e.revision === state.logRev ? "sel" : "", onclick: () => showRevision(e) },
-      el("td", { class: "muted" }, "r" + e.revision),
-      el("td", {}, e.author || ""),
-      el("td", { class: "muted" }, fmtDate(e.date)),
-      el("td", { class: "msg", title: e.message }, first));
+      el("td", { class: "logcell", title: e.message },
+        el("div", { class: "logmsg" }, first || el("span", { class: "muted" }, "(no message)")),
+        el("div", { class: "logmeta" }, el("span", { class: "logrev" }, "r" + e.revision), ` · ${e.author || "unknown"} · ${fmtDate(e.date)}`)));
     tr.dataset.key = String(e.revision);
     tr._move = tr._enter = () => showRevision(e);
     tb.append(tr);
@@ -282,19 +282,17 @@ function showRevision(e) {
     paths.append(div);
   }
   d.replaceChildren(
-    el("div", {}, el("b", {}, "r" + e.revision), "  ", e.author || "", el("span", { class: "muted" }, "  " + fmtDate(e.date))),
+    el("div", { class: "revhead" }, el("b", {}, "r" + e.revision), " · ", e.author || "unknown", el("span", { class: "muted" }, " · " + fmtDate(e.date))),
     el("pre", {}, ...withIssueLinks(e.message || "(no message)")),
-    el("div", { class: "row" },
+    el("div", { class: "row revacts" },
       el("button", { onclick: () => pick(null, root + "@" + e.revision, e.revision) }, "Show all changes"),
-      " ",
       el("button", { title: "Compare this revision with another, the latest, or a branch or tag",
         onclick: () => flow(() => openCompare({ url: logTarget(), rev: e.revision, label: `r${e.revision} of ${repoLabel(logTarget())}` })) }, "Compare…"),
-      " ",
       el("button", { title: "Make a tag (e.g. a release) of the code as it was at this revision",
         onclick: () => flow(() => tagAt(e.revision)) }, "Tag this revision…"),
-      " ",
-      el("button", { class: "danger", title: "Take this commit's changes back out of your working copy, to review and commit",
-        onclick: () => flow(() => undoRevision(e)) }, "Undo this commit")),
+      // Apart from the others: it changes your working copy.
+      el("button", { class: "ghost danger undo", title: "Take this commit's changes back out of your working copy, to review and commit",
+        onclick: () => flow(() => undoRevision(e)) }, "Undo this commit…")),
     paths);
   revDiffNote("Pick a file to see what this revision changed in it.");
 }

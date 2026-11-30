@@ -146,7 +146,7 @@ marked in Changes.
   the Flatpak and snap keep their own cache folder); deleting it is safe.
 - Click a revision to see its message and files; click a file to see what
   that revision changed in it.
-- On a revision: **Undo this commit** takes its changes back out as local
+- On a revision: **Undo this commit…** takes its changes back out as local
   changes for you to check and commit; **Tag this revision…** marks it as a
   release.
 - **History** and **Blame** above a diff do the same for one file. Blame
@@ -172,17 +172,20 @@ marked in Changes.
 The **Branches** tab (Ctrl+3) lists trunk, branches and tags with their last
 change. The header shows which one you're on.
 
-- **Switch** to another branch: your local changes come along.
+- **Switch** to another branch: your local changes come along. Each row's
+  ⋯ (or a right-click) has the rest: Compare…, Merge into mine…, and
+  Delete… last.
 - **New branch…** / **New tag…** from the latest revision or from your
   working copy's.
-- **Merge into mine…** (on a branch's row) lists the commits of that branch
-  you don't have yet. Take
+- **Merge into mine…** (a branch's ⋯, or right-click its row) lists the
+  commits of that branch you don't have yet. Take
   all of them (keep a branch up to date, or bring a finished one back) or
   tick just some (cherry-pick). svn remembers what was merged, so nothing is
   merged twice. The result lands as local changes with the message filled
   in: check, then commit, or **Revert** to back out.
-- Repository without the trunk/branches/tags layout? **Switch to URL…**.
-  Server address changed (http to https, a new name)? **Server moved…**.
+- Repository without the trunk/branches/tags layout? **Switch to a URL…**
+  (⋯ at the right of the Branches toolbar). Server address changed (http to
+  https, a new name)? **The server moved…**, in the same menu.
 
 ### Locking files you can't merge
 
@@ -466,14 +469,14 @@ working copy**. Where things are:
 | Revision graph | View → Revision graph |
 | Branch/tag… | Branches → New branch… / New tag… |
 | Switch… | Branches → Switch |
-| Merge… | Branches → Merge into mine… |
+| Merge… | Branches → a branch's ⋯ → Merge into mine… |
 | Edit conflicts / Resolved… | Merge… above the diff / Resolve |
 | Get lock… / Release lock | Locks tab |
 | Revert… | Revert |
 | Add to ignore list | Ignore… |
 | Create patch… / Apply patch… | ⋯ → Save ticked changes as a patch… / Apply a patch… |
 | Properties | Properties… in the file's menu (right-click) |
-| Relocate… | Branches → Server moved… |
+| Relocate… | Branches → ⋯ → The server moved… |
 | Repo-browser | Repositories in the sidebar |
 | Clean up… | ⋯ → Clean up |
 

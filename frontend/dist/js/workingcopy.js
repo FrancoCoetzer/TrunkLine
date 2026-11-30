@@ -135,7 +135,7 @@ function renderWcStatus() {
     cls = n === 0 ? "ok" : "";
   }
   s.textContent = `${text} · ${at}`;
-  s.title = `Your working copy was last updated to revision ${state.info.revision}` +
+  s.title = s.textContent + "\n" + `Your working copy was last updated to revision ${state.info.revision}` +
     (n === null ? "" : n ? `; the server has newer changes to ${plural(n, "file")}` : "; the server has nothing newer");
   s.className = "wcstatus " + cls;
 }

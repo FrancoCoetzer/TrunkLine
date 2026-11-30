@@ -114,6 +114,9 @@
   #tab-branches td.kind { color: var(--ink-dim); width: 1%; white-space: nowrap; }
   #tab-branches td.actions { width: 1%; white-space: nowrap; text-align: right; }
   #tab-branches td.actions button { margin-left: 4px; }
+  #tab-branches td.blast { width: 100%; }
+  #tab-branches td.bname { white-space: nowrap; font-weight: 600; }
+  #tab-branches td.actions .chip { margin-right: 4px; }
   /* Locks table: the file name as wide as it needs (up to a limit), the note takes the rest */
   #tab-locks td.path { width: auto; max-width: 45vw; }
   #tab-locks td.msg { width: 100%; }
@@ -138,6 +141,11 @@
   .wcstatus.err { color: var(--red); } .wcstatus.err::before { background: var(--red); }
   .wcstatus.local::before { background: var(--cyan); }
   .wcstatus:empty { display: none; }
+  /* One line: the sentence gives way (… and its full text on hover) before Update does */
+  #wcView > .bar { flex-wrap: nowrap; }
+  #wcView > .bar > :not(.wcstatus, .url, .spacer) { flex: none; }
+  .wcstatus { flex: 0 1 auto; display: block; }
+  .wcstatus::before { display: inline-block; margin-right: 6px; vertical-align: 1px; }
   /* Group headings in the Changes list: conflicts, changes, changelists, new files, on the server */
   #changesBar { flex-wrap: nowrap; }
   table.list tr.group .secbtns { display: inline-flex; gap: 6px; align-items: center; white-space: nowrap; }
@@ -212,6 +220,14 @@
 
   .rev { padding: 12px; border-bottom: 1px solid var(--line); display: flex; flex-direction: column; gap: 8px; }
   .rev pre { white-space: pre-wrap; font-family: var(--mono); }
+  .rev .revacts { display: flex; flex-wrap: wrap; gap: 6px; }
+  .rev .revacts .undo { margin-left: auto; }
+  /* History: the message on top, revision, author and date under it */
+  #log td.logcell { max-width: 1px; width: 100%; padding: 6px 12px; }
+  #log .logmsg, #log .logmeta { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  #log .logmeta { color: var(--ink-dim); font-size: 12px; margin-top: 2px; }
+  #log .logrev { color: var(--cyan); }
+  #log tr.sel .logmsg { font-weight: 600; }
   .rev .paths div { cursor: pointer; padding: 2px 4px; border-radius: 4px; }
   .rev .paths div:hover { background: var(--panel); }
   .rev .paths div.sel { background: var(--cyan-tint); }
@@ -654,12 +670,16 @@
         <div class="toolbar">
           <button class="primary" id="newBranchBtn">New branch…</button>
           <button id="newTagBtn" title="A snapshot of the code, e.g. for a release">New tag…</button>
-          <button id="switchUrlBtn" title="Switch to any folder of this repository by URL">Switch to URL…</button>
-          <button class="ghost" id="relocateBtn" title="The server's address changed (e.g. http became https): point this working copy at it">Server moved…</button>
           <button id="graphBtn" title="Trunk and branches over time: branch points, merges and tags">Graph</button>
-          <button class="ghost" id="branchesRefreshBtn">Refresh</button>
-          <span style="flex:1"></span>
           <span class="muted" id="branchesInfo"></span>
+          <span style="flex:1"></span>
+          <button class="icon ghost" id="branchesMenuBtn" popovertarget="branchesMenu" aria-haspopup="menu" aria-expanded="false" title="More" aria-label="More for branches">⋯</button>
+          <div id="branchesMenu" class="menu" role="menu" popover>
+            <button role="menuitem" id="switchUrlBtn" title="Switch to any folder of this repository by URL">Switch to a URL…</button>
+            <button role="menuitem" id="relocateBtn" title="The server's address changed (e.g. http became https): point this working copy at it">The server moved…</button>
+            <hr>
+            <button role="menuitem" id="branchesRefreshBtn">Refresh</button>
+          </div>
         </div>
         <div class="scroll">
           <table class="list">
@@ -741,6 +761,12 @@
   <button role="menuitem" id="propsFileBtn" title="svn properties: line endings, needs-lock, ignore lists…">Properties…</button>
   <hr>
   <button role="menuitem" class="danger" data-cmd="fileRevert" id="fmRevert" title="Throw away your changes to this file">Revert…</button>
+</div>
+<div id="branchMenu" class="menu" role="menu" popover>
+  <button role="menuitem" data-cmd="branchCompare" title="What differs between it and another branch, tag or revision">Compare…</button>
+  <button role="menuitem" data-cmd="branchMerge" id="bmMerge" title="Bring its changes into your working copy">Merge into mine…</button>
+  <hr>
+  <button role="menuitem" class="danger" data-cmd="branchDelete" id="bmDelete">Delete…</button>
 </div>
 <div id="entryMenu" class="menu" role="menu" popover>
   <button role="menuitem" data-cmd="entryMove">Rename or move…</button>

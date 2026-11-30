@@ -79,3 +79,11 @@ Object.assign(commands, {
   fileChangelist: () => { const ch = menuFile(); if (ch) flow(() => changelistFiles([ch])); },
   fileRevert: () => { const ch = menuFile(); if (ch) flow(() => revertFiles([ch])); },
 });
+
+// ---- A branch or tag in Branches (its ⋯ or a right-click; js/branches.js fills it in) ------------
+
+Object.assign(commands, {
+  branchCompare: () => { const br = state.menuBranch; if (br) flow(() => openCompare({ url: br.url, rev: 0, label: branchLabel(br) })); },
+  branchMerge: () => { const br = state.menuBranch; if (br) flow(() => openMerge(br)); },
+  branchDelete: () => { const br = state.menuBranch; if (br) flow(() => deleteBranch(br)); },
+});

@@ -173,6 +173,15 @@ async function loadBranches() {
   }
 }
 
+// The menu of a row: what you do to that branch or tag besides switching to it.
+$("branchMenu")._prepare = () => {
+  const br = state.menuBranch;
+  if (!br) return;
+  $("bmMerge").hidden = br.current;
+  $("bmDelete").hidden = br.current || br.kind === "trunk";
+  $("bmDelete").textContent = br.kind === "tag" ? "Delete this tag…" : "Delete this branch…";
+};
+
 function renderBranches() {
   const b = state.branches;
   const tb = $("branches");
@@ -185,22 +194,29 @@ function renderBranches() {
     "You can still switch to any folder with Switch to URL.";
   const kinds = { trunk: "trunk", branch: "branch", tag: "tag" };
   for (const br of b.branches) {
+    // One button for the usual step (Switch), the rest in the row's menu (⋯ or a right-click).
     const actions = el("td", { class: "actions" });
-    actions.append(el("button", { onclick: () => flow(() => openCompare({ url: br.url, rev: 0, label: branchLabel(br) })),
-      title: `What differs between ${branchLabel(br)} and another branch, tag or revision` }, "Compare…"));
-    if (br.current) {
-      actions.append(el("span", { class: "chip info" }, "you are here"));
-    } else {
-      actions.append(el("button", { onclick: () => flow(() => switchTo(br)) }, "Switch"));
-      actions.append(el("button", { onclick: () => flow(() => openMerge(br)), title: `Bring ${br.name}'s changes into your working copy` }, "Merge into mine…"));
-      if (br.kind !== "trunk") actions.append(el("button", { class: "ghost danger", onclick: () => flow(() => deleteBranch(br)) }, "Delete"));
-    }
+    if (br.current) actions.append(el("span", { class: "chip info" }, "you are here"));
+    else actions.append(el("button", { onclick: () => flow(() => switchTo(br)), title: `Work on ${branchLabel(br)}: your working copy follows it (svn switch)` }, "Switch"));
+    const more = el("button", { type: "button", class: "ghost icon", "aria-haspopup": "menu", "aria-expanded": "false",
+      "aria-label": "More for " + br.name, title: "Compare, merge, delete (or right-click)" }, "⋯");
+    more.onclick = e => {
+      e.stopPropagation();
+      const m = $("branchMenu");
+      state.menuBranch = br;
+      if (m.matches(":popover-open")) m.hidePopover();
+      m._btn = more;
+      m.showPopover();
+    };
+    actions.append(more);
     const c = br.commit;
-    tb.append(el("tr", { class: br.current ? "current" : "" },
+    const tr = el("tr", { class: br.current ? "current" : "" },
       el("td", { class: "kind" }, kinds[br.kind]),
-      el("td", { class: br.kind === "tag" ? "warn-text" : "" }, br.name),
-      el("td", { class: "muted" }, c.revision ? `r${c.revision} by ${c.author || "unknown"}, ${fmtDate(c.date)}` : ""),
-      actions));
+      el("td", { class: "bname" + (br.kind === "tag" ? " warn-text" : "") }, br.name),
+      el("td", { class: "muted blast" }, c.revision ? `r${c.revision} by ${c.author || "unknown"}, ${fmtDate(c.date)}` : ""),
+      actions);
+    tr.oncontextmenu = e => { e.preventDefault(); state.menuBranch = br; openMenuAt($("branchMenu"), e, tr); };
+    tb.append(tr);
   }
   const n = k => b.branches.filter(x => x.kind === k).length;
   $("branchesInfo").textContent = layout
