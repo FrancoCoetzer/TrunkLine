@@ -179,6 +179,12 @@ func testPythonExtension(t *testing.T, fm string) {
 	}
 }
 
+// The tests never read this machine's own copies for everyone: with a
+// TrunkLine package installed, its menus are in /usr/share, and the menus a
+// test adds for the user would be skipped as "installed for everyone". A test
+// that wants copies for everyone makes its own folder (TestIntegrateSystem).
+func init() { systemShare = filepath.Join(os.TempDir(), "trunkline-tests-no-system-share") }
+
 func TestIntegrate(t *testing.T) {
 	t.Setenv("XDG_DATA_HOME", t.TempDir())
 	saved := integrations
