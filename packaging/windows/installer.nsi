@@ -77,6 +77,10 @@ Section "Install"
 
   CreateShortcut "$SMPROGRAMS\TrunkLine.lnk" "$INSTDIR\trunkline.exe"
 
+  ; The TrunkLine submenu in Explorer's right-click menu (registry keys under
+  ; HKCU\Software\Classes). --setup leaves it out if the user removed it before.
+  nsExec::Exec '"$INSTDIR\trunkline.exe" integrate --setup'
+
   WriteRegStr HKCU "${UNINST}" "DisplayName" "TrunkLine"
   WriteRegStr HKCU "${UNINST}" "DisplayVersion" "${VERSION}"
   WriteRegStr HKCU "${UNINST}" "Publisher" "Franco Coetzer"
@@ -109,6 +113,7 @@ SectionEnd
 Section "Uninstall"
   nsExec::Exec 'taskkill /IM trunkline.exe /F'
   Sleep 500
+  nsExec::Exec '"$INSTDIR\trunkline.exe" integrate --setup --remove'
   Delete "$INSTDIR\trunkline.exe"
   Delete "$INSTDIR\LICENSE.txt"
   Delete "$INSTDIR\uninstall.exe"

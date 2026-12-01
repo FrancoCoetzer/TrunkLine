@@ -132,6 +132,7 @@ work first, then everything else.
   manager), or drag a folder onto the window, opens that working copy.
   `trunkline integrate` adds a TrunkLine right-click menu (Commit, Update,
   Show log, Blame, Lock, …) to Nautilus, Nemo, Caja, Thunar, Dolphin, PCManFM-Qt and elementary Files.
+  On Windows the setup adds it to Explorer (on Windows 11: Shift+right-click).
   Nautilus, Nemo and Caja also mark modified, conflicted and locked files.
   Some of these haven't been tried by hand yet; reports are welcome (see
   [the usage guide](docs/usage.md#from-your-file-manager)).
@@ -259,8 +260,7 @@ deeper tools when a task needs them, and is free on every platform.
 What's next, roughly in order:
 
 - **macOS**.
-- **Signed Windows installers** (no SmartScreen warning) and a TrunkLine
-  menu in Explorer.
+- **Signed Windows installers** (no SmartScreen warning).
 - **Translations** into other languages.
 - **Flathub and the Snap Store**, so those packages update themselves.
 - **Subversion 1.15**: once it reaches the distributions, choosing which svn

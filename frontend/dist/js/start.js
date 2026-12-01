@@ -60,7 +60,11 @@ function openPrefs() {
   applyLook();
   $("prefsAuto").checked = state.startup.updateCheck;
   $("prefsNotify").checked = state.startup.notify;
-  $("prefsMenus").hidden = state.startup.os !== "linux";
+  const win = state.startup.os === "windows";
+  $("prefsMenus").hidden = state.startup.os !== "linux" && !win;
+  $("prefsMenus").querySelector("legend").textContent = win ? "Explorer menu" : "File manager menus";
+  if (win) $("menusNote").textContent = "A TrunkLine submenu (Commit, Update, Show log, …) in Explorer's right-click menu, " +
+    "for you; on Windows 11 it's in the full menu (Shift+right-click). The setup adds it; take it out here if you don't want it.";
   $("menusOut").hidden = true;
   if (!$("prefsDlg").open) ask($("prefsDlg"));
 }

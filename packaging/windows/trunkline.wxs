@@ -64,5 +64,21 @@
     <Feature Id="Main" Title="TrunkLine" Level="1">
       <ComponentRef Id="App"/>
     </Feature>
+
+    <!-- The TrunkLine submenu in Explorer's right-click menu: trunkline.exe
+         writes it (registry keys under the installing user's
+         HKCU\Software\Classes) once it's installed, and removes it before
+         it's uninstalled (not when an upgrade replaces it). For everyone
+         else on a PC with an ALLUSERS=1 install: Preferences > Add the menus.
+         Deferred and impersonated: it runs as the user, after the files are
+         in place. A failure doesn't stop the install. -->
+    <CustomAction Id="AddExplorerMenu" FileKey="trunkline.exe" ExeCommand="integrate --setup"
+                  Execute="deferred" Impersonate="yes" Return="ignore"/>
+    <CustomAction Id="RemoveExplorerMenu" FileKey="trunkline.exe" ExeCommand="integrate --setup --remove"
+                  Execute="deferred" Impersonate="yes" Return="ignore"/>
+    <InstallExecuteSequence>
+      <Custom Action="AddExplorerMenu" After="InstallFiles">NOT REMOVE</Custom>
+      <Custom Action="RemoveExplorerMenu" Before="RemoveFiles">REMOVE="ALL" AND NOT UPGRADINGPRODUCTCODE</Custom>
+    </InstallExecuteSequence>
   </Product>
 </Wix>

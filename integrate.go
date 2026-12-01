@@ -262,12 +262,14 @@ func nautilusExtension(fm string, command []string) []byte {
 // runIntegrate is `trunkline integrate [--remove]`: it writes (or removes) the
 // menu for each file manager found, says what it did, and returns the exit code.
 func runIntegrate(args []string, out io.Writer) int {
-	remove := false
+	remove, setup := false, false
 	system := ""
 	for i := 0; i < len(args); i++ {
 		switch a := args[i]; {
 		case a == "--remove":
 			remove = true
+		case a == "--setup" && runtime.GOOS == "windows":
+			setup = true
 		case a == "--system" && i+1 < len(args):
 			i++
 			system = args[i]
@@ -275,8 +277,12 @@ func runIntegrate(args []string, out io.Writer) int {
 			fmt.Fprint(out, "Usage: trunkline integrate [--remove]\n\n"+
 				"Adds a TrunkLine menu to the right-click menu of the file managers\n"+
 				"installed for you (this user only); --remove takes it out again.\n\n"+
+				"On Windows the menu is in Explorer's right-click menu (on Windows 11\n"+
+				"the full menu: Shift+right-click).\n\n"+
 				"For packagers: trunkline integrate --system DIR writes the menus for\n"+
-				"everyone into DIR, the package's usr/share, running "+systemCommand+".\n")
+				"everyone into DIR, the package's usr/share, running "+systemCommand+".\n"+
+				"On Windows, the setup runs integrate --setup (adds the menu unless the\n"+
+				"user removed it) and, uninstalling, integrate --setup --remove.\n")
 			return 0
 		default:
 			fmt.Fprintf(out, "trunkline integrate: unknown option %s\n", a)
@@ -285,6 +291,9 @@ func runIntegrate(args []string, out io.Writer) int {
 	}
 	if system != "" {
 		return integrateSystem(system, out)
+	}
+	if useExplorer {
+		return integrateExplorer(remove, setup, out)
 	}
 	code, found := 0, false
 	removed := false
@@ -347,8 +356,6 @@ func runIntegrate(args []string, out io.Writer) int {
 			switch runtime.GOOS {
 			case "linux":
 				fmt.Fprintln(out, "No file manager TrunkLine can add a menu to was found. Supported so far: Nautilus, Nemo, Caja, Thunar, Dolphin, PCManFM-Qt, elementary Files.")
-			case "windows":
-				fmt.Fprintln(out, "File manager menus are only on Linux so far; a TrunkLine menu in Windows Explorer is planned.")
 			default:
 				fmt.Fprintln(out, "File manager menus are only on Linux so far.")
 			}

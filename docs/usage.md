@@ -324,6 +324,33 @@ it works or not: [open an issue](https://github.com/FrancoCoetzer/TrunkLine/issu
 Every file manager also has **Open With → TrunkLine** on folders, with no
 setup, and you can drag a folder onto TrunkLine's window.
 
+### Windows Explorer
+
+The setup (the .exe or the .msi) adds a **TrunkLine** submenu to
+Explorer's right-click menu, for you: on a file, on a folder, and on the
+empty space inside an open folder (and on the desktop). On Windows 11 it's
+in the full, classic menu: **Shift+right-click** (or **Show more options**,
+on the Windows versions that still have it). The items are
+the same as on Linux, each opening TrunkLine at that task. Explorer can't
+tell whether a file is in a working copy without a shell extension, so the
+menu shows the same items everywhere; outside a working copy, **Open in
+TrunkLine** offers a checkout or an import.
+
+Don't want it? **Preferences > Explorer menu > Remove them**, or
+`trunkline integrate --remove`: an update then leaves it out. **Add the
+menus** (or `trunkline integrate`) brings it back. It's written in your
+part of the registry (`HKEY_CURRENT_USER\Software\Classes`), so it needs
+no administrator rights, and uninstalling TrunkLine takes it out. With an
+.msi installed for everyone (`ALLUSERS=1`), the menu is added for the user
+who installed it; everyone else adds it with the Preferences button.
+
+Windows 11's own new menu (and its **App extensions** list) only takes a
+different kind of extension, packaged with the app; that's planned.
+
+**Not tried yet:** selecting several files (Explorer then runs the item once
+per file, up to 15) and the .msi's menu. Reports welcome:
+[open an issue](https://github.com/FrancoCoetzer/TrunkLine/issues).
+
 ## From a terminal file manager
 
 ranger, lf, nnn and yazi have no menus to add to, but a few lines in their

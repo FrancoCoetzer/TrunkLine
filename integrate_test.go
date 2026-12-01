@@ -183,7 +183,12 @@ func testPythonExtension(t *testing.T, fm string) {
 // TrunkLine package installed, its menus are in /usr/share, and the menus a
 // test adds for the user would be skipped as "installed for everyone". A test
 // that wants copies for everyone makes its own folder (TestIntegrateSystem).
-func init() { systemShare = filepath.Join(os.TempDir(), "trunkline-tests-no-system-share") }
+// And on Windows they test the Linux menus' files, not the Explorer menu
+// (integrate_windows_test.go turns that on for itself).
+func init() {
+	systemShare = filepath.Join(os.TempDir(), "trunkline-tests-no-system-share")
+	useExplorer = false
+}
 
 func TestIntegrate(t *testing.T) {
 	t.Setenv("XDG_DATA_HOME", t.TempDir())
